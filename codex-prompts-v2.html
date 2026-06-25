@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codex 提示词工坊 v2</title>
+<style>
+:root{
+  --bg:#09090f;
+  --surface:#0f1117;
+  --surface2:#161b26;
+  --surface3:#1e2433;
+  --border:#252d3d;
+  --border2:#2e3a50;
+  --text:#d4daf0;
+  --muted:#6b7591;
+  --accent:#6c8eff;
+  --accent2:#4f6ef0;
+  --green:#3fd68b;
+  --orange:#f5a742;
+  --red:#f05c5c;
+  --purple:#a78bfa;
+  --pink:#f472b6;
+  --cyan:#22d3ee;
+  --code-bg:#0c1020;
+  --glow:rgba(108,142,255,0.12);
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.container{max-width:1180px;margin:0 auto;padding:0 18px 80px}
+
+/* Header */
+header{text-align:center;padding:52px 0 28px;margin-bottom:8px;position:relative}
+header::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:600px;height:300px;background:radial-gradient(ellipse at center,rgba(108,142,255,0.08) 0%,transparent 70%);pointer-events:none}
+.header-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border:1px solid var(--border2);border-radius:20px;font-size:.72rem;color:var(--muted);background:var(--surface);margin-bottom:14px;letter-spacing:.3px}
+.header-badge span{color:var(--accent)}
+header h1{font-size:2.2rem;font-weight:700;letter-spacing:-.5px;line-height:1.2}
+header h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+header p{color:var(--muted);margin-top:8px;font-size:.9rem}
+.header-stats{display:flex;gap:24px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.hstat{display:flex;flex-direction:column;align-items:center;gap:2px}
+.hstat-num{font-size:1.4rem;font-weight:700;color:var(--accent)}
+.hstat-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+
+/* Search */
+.search-wrap{position:relative;margin:24px 0 0}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.9rem;pointer-events:none}
+#search{width:100%;padding:11px 14px 11px 40px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:.88rem;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+#search:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+#search::placeholder{color:var(--muted)}
+#search-history{display:none;background:var(--surface2);border:1px solid var(--border2);border-top:none;border-radius:0 0 var(--radius) var(--radius);margin-top:-2px;z-index:20;position:relative}
+.hist-header{display:flex;justify-content:space-between;align-items:center;padding:6px 14px}
+.hist-header span{font-size:.7rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.hist-clear{background:none;border:none;color:var(--red);cursor:pointer;font-size:.68rem;font-family:inherit;opacity:.7}
+.hist-clear:hover{opacity:1}
+.hist-list{max-height:200px;overflow-y:auto}
+.hist-item{display:flex;align-items:center;padding:7px 14px;cursor:pointer;font-size:.8rem;transition:background .1s}
+.hist-item:hover{background:var(--surface3)}
+.hist-item .hi-term{color:var(--text);flex:1;margin-left:8px}
+.hist-item .hi-del{color:var(--muted);font-size:.65rem}
+
+/* Toolbar */
+.toolbar{display:flex;align-items:center;gap:10px;margin:18px 0 12px;flex-wrap:wrap}
+.view-toggle{display:flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.vt-btn{padding:6px 12px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;font-family:inherit;transition:all .15s}
+.vt-btn.active{background:var(--surface3);color:var(--accent)}
+.sort-select{padding:6px 10px;background:var(--surface);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:.78rem;font-family:inherit;cursor:pointer}
+.sort-select:focus{outline:none;border-color:var(--accent)}
+.toolbar-right{margin-left:auto;display:flex;gap:8px}
+.tb-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--muted);font-size:.78rem;cursor:pointer;transition:all .15s;font-family:inherit}
+.tb-btn:hover{color:var(--accent);border-color:var(--accent);background:var(--glow)}
+.tb-btn.active{color:var(--accent);border-color:var(--accent)}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto;padding-bottom:1px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:8px 14px;border:none;background:none;color:var(--muted);font-size:.8rem;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap;transition:all .15s;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--text);background:var(--surface)}
+.tab.active{color:var(--accent);background:var(--surface2);border-bottom-color:var(--accent)}
+.tab .count{display:inline-block;background:var(--surface3);color:var(--muted);font-size:.65rem;padding:1px 6px;border-radius:8px;margin-left:4px}
+.tab.active .count{background:rgba(108,142,255,.15);color:var(--accent)}
+
+/* Category header */
+.cat-header{display:flex;align-items:center;gap:10px;margin:32px 0 12px}
+.cat-header h2{font-size:1rem;font-weight:600;color:var(--text)}
+.cat-line{flex:1;height:1px;background:var(--border)}
+.cat-count{font-size:.72rem;color:var(--muted)}
+
+/* Cards grid */
+#panels.grid-view{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+#panels.grid-view .cat-header{grid-column:1/-1}
+#panels.list-view .prompt-card{margin-bottom:10px}
+
+/* Prompt Card */
+.prompt-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;transition:border-color .2s,transform .15s,box-shadow .2s;position:relative;overflow:hidden}
+.prompt-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(108,142,255,.3),transparent);opacity:0;transition:opacity .2s}
+.prompt-card:hover{border-color:var(--border2);box-shadow:0 4px 24px rgba(0,0,0,.3)}
+.prompt-card:hover::before{opacity:1}
+.prompt-card.favorited{border-color:rgba(247,183,66,.35)}
+.prompt-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:5px}
+.prompt-title{font-size:.88rem;font-weight:600;color:#e8edff;flex:1}
+.card-actions{display:flex;gap:4px;flex-shrink:0}
+.icon-btn{width:28px;height:28px;border:none;background:none;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.82rem;color:var(--muted);transition:all .15s}
+.icon-btn:hover{background:var(--surface3);color:var(--text)}
+.icon-btn.liked{color:var(--red)}
+.icon-btn.favorited{color:var(--orange)}
+.prompt-desc{font-size:.75rem;color:var(--muted);margin-bottom:8px}
+.prompt-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-size:.63rem;padding:2px 8px;border-radius:20px;border:1px solid;font-weight:500}
+.tag.lang{color:var(--orange);border-color:rgba(245,167,66,.2);background:rgba(245,167,66,.07)}
+.tag.type{color:var(--purple);border-color:rgba(167,139,250,.2);background:rgba(167,139,250,.07)}
+.tag.new{color:var(--green);border-color:rgba(63,214,139,.2);background:rgba(63,214,139,.07)}
+.prompt-body{position:relative;background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:"Cascadia Code","Fira Code","JetBrains Mono",Consolas,monospace;font-size:.73rem;color:var(--text);white-space:pre-wrap;word-break:break-word;max-height:140px;overflow:hidden;transition:max-height .3s}
+.prompt-body.expanded{max-height:2000px}
+.prompt-body .placeholder{color:var(--accent);background:rgba(108,142,255,.1);padding:0 3px;border-radius:3px}
+.expand-btn{font-size:.68rem;color:var(--accent);background:none;border:none;cursor:pointer;padding:4px 0;font-family:inherit;display:block;margin-top:4px}
+.expand-btn:hover{text-decoration:underline}
+.btn-row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border:1px solid var(--border2);border-radius:7px;background:var(--surface2);color:var(--text);font-size:.75rem;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn:hover{background:var(--surface3);border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:rgba(108,142,255,.15);border-color:rgba(108,142,255,.4);color:var(--accent)}
+.btn.primary:hover{background:rgba(108,142,255,.25)}
+.like-count{font-size:.7rem;color:var(--muted);margin-left:auto}
+
+/* Generator & Tools panels */
+.tool-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin-top:20px}
+.tool-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
+.tool-header-left h2{font-size:1.05rem;font-weight:600;color:#e8edff}
+.tool-header-left p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.tool-toggle{display:flex;gap:6px;flex-wrap:wrap}
+.tt-btn{padding:6px 14px;border:1px solid var(--border2);border-radius:20px;background:none;color:var(--muted);font-size:.75rem;cursor:pointer;font-family:inherit;transition:all .15s}
+.tt-btn.active{background:rgba(108,142,255,.12);border-color:rgba(108,142,255,.4);color:var(--accent)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select,.form-group textarea{background:var(--code-bg);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.82rem;font-family:inherit;transition:border-color .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--glow)}
+.form-group textarea{resize:vertical;min-height:72px}
+.gen-output{background:var(--code-bg);border:1px solid var(--border2);border-radius:10px;padding:14px;font-family:"Cascadia Code","Fira Code",Consolas,monospace;font-size:.78rem;color:var(--text);white-space:pre-wrap;min-height:50px;margin-top:8px;position:relative}
+.gen-output:empty::after{content:"结果将显示在这里...";color:var(--muted);font-family:inherit}
+.ai-loading{color:var(--muted);font-style:italic;display:flex;align-items:center;gap:8px}
+.spinner{width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.api-key-bar{display:flex;gap:8px;align-items:center;padding:12px 14px;background:rgba(108,142,255,.06);border:1px solid rgba(108,142,255,.2);border-radius:10px;margin-bottom:14px}
+.api-key-bar input{flex:1;background:transparent;border:none;color:var(--text);font-size:.82rem;font-family:inherit}
+.api-key-bar input:focus{outline:none}
+.api-key-bar label{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.api-key-bar .save-btn{padding:5px 12px;border:1px solid rgba(108,142,255,.3);border-radius:7px;background:rgba(108,142,255,.1);color:var(--accent);font-size:.75rem;cursor:pointer;font-family:inherit}
+.api-key-bar .save-btn:hover{background:rgba(108,142,255,.2)}
+
+/* Favorites drawer */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s}
+.drawer-overlay.open{opacity:1;pointer-events:all}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:420px;background:var(--surface);border-left:1px solid var(--border2);z-index:201;transform:translateX(100%);transition:transform .3s cubic-bezier(.32,1,.38,1);display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border)}
+.drawer-head h3{font-size:1rem;font-weight:600;color:#e8edff}
+.drawer-close{width:32px;height:32px;border:none;background:none;color:var(--muted);cursor:pointer;border-radius:8px;font-size:1.1rem;display:flex;align-items:center;justify-content:center}
+.drawer-close:hover{background:var(--surface3);color:var(--text)}
+.drawer-body{flex:1;overflow-y:auto;padding:16px}
+.drawer-empty{text-align:center;padding:48px 20px;color:var(--muted);font-size:.85rem}
+.fav-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px}
+.fav-card-title{font-size:.85rem;font-weight:600;color:#e8edff;margin-bottom:4px}
+.fav-card-desc{font-size:.73rem;color:var(--muted);margin-bottom:10px}
+.fav-card-body{font-family:monospace;font-size:.7rem;color:var(--text);background:var(--code-bg);padding:8px;border-radius:6px;white-space:pre-wrap;max-height:80px;overflow:hidden;margin-bottom:10px}
+.drawer-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px}
+
+/* Import/Export modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;width:520px;max-width:95vw;max-height:90vh;overflow:hidden;display:flex;flex-direction:column}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:1rem;font-weight:600;color:#e8edff}
+.modal-body{padding:20px;flex:1;overflow-y:auto}
+.modal-tabs{display:flex;gap:2px;margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:1px}
+.mt-btn{padding:7px 16px;border:none;background:none;color:var(--muted);font-size:.82rem;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.mt-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+
+
+/* Share modal */
+#share-body{background:var(--code-bg);border:1px solid var(--border2);border-radius:8px;padding:12px;font-size:.75rem;color:var(--text);max-height:150px;overflow-y:auto;white-space:pre-wrap;margin-bottom:16px}
+.key-hint{font-size:.7rem;color:var(--muted);margin-top:4px;padding:0 2px;letter-spacing:.2px}
+/* Toast */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface3);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:20px;font-size:.82rem;font-weight:500;opacity:0;transition:all .3s;pointer-events:none;z-index:1000;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(63,214,139,.4);color:var(--green)}
+.toast.error{border-color:rgba(240,92,92,.4);color:var(--red)}
+
+/* FAB */
+.fab{position:fixed;bottom:28px;right:24px;width:48px;height:48px;border-radius:50%;background:var(--accent2);border:none;cursor:pointer;color:#fff;font-size:1.2rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(108,142,255,.4);transition:all .2s;z-index:100}
+.fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(108,142,255,.55)}
+
+footer{text-align:center;padding:32px 0;margin-top:48px;border-top:1px solid var(--border);color:var(--muted);font-size:.78rem}
+
+@media(max-width:768px){
+  .form-grid{grid-template-columns:1fr}
+  .tab{padding:6px 10px;font-size:.74rem}
+  .drawer{width:100%}
+  #panels.grid-view{grid-template-columns:1fr}
+  header h1{font-size:1.7rem}
+  .toolbar{gap:6px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="header-badge">✦ <span>v2.0</span> 全新升级 · AI 驱动</div>
+  <h1>Codex <em>提示词</em> 工坊</h1>
+  <p>精选提示词模板 + AI 优化 + 收藏夹 · 覆盖开发·创作·营销全流程</p>
+  <div class="header-stats">
+    <div class="hstat"><span class="hstat-num" id="total-count">0</span><span class="hstat-label">提示词</span></div>
+    <div class="hstat"><span class="hstat-num" id="cat-count">17</span><span class="hstat-label">分类</span></div>
+    <div class="hstat"><span class="hstat-num" id="fav-count">0</span><span class="hstat-label">已收藏</span></div>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <span class="search-icon">🔍</span>
+  <input type="text" id="search" placeholder="搜索提示词、分类、标签..." oninput="filterPrompts()">
+  <div id="search-history">
+    <div class="hist-header">
+      <span>搜索历史</span>
+      <button class="hist-clear" onclick="clearSearchHistory()">清除全部</button>
+    </div>
+    <div class="hist-list" id="history-list"></div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="view-toggle">
+    <button class="vt-btn active" id="vt-grid" onclick="setView('grid')">⊞ 卡片</button>
+    <button class="vt-btn" id="vt-list" onclick="setView('list')">☰ 列表</button>
+  </div>
+  <select class="sort-select" id="sort-select" onchange="applySort()">
+    <option value="default">默认排序</option>
+    <option value="likes">最多点赞</option>
+    <option value="newest">最新添加</option>
+    <option value="az">名称 A-Z</option>
+  </select>
+  <div class="toolbar-right">
+    <button class="tb-btn" onclick="openFavDrawer()">⭐ 收藏夹 <span id="fav-badge" style="display:none;background:var(--orange);color:#000;border-radius:10px;padding:0 5px;font-size:.65rem">0</span></button>
+    <button class="tb-btn" onclick="openModal('import-export')">📦 导入/导出</button>
+  </div>
+</div>
+
+<div class="tabs" id="tabs">
+  <button class="tab active" data-tab="all">全部 <span class="count" id="count-all">0</span></button>
+  <button class="tab" data-tab="generate">代码生成 <span class="count" id="count-generate">0</span></button>
+  <button class="tab" data-tab="debug">调试修复 <span class="count" id="count-debug">0</span></button>
+  <button class="tab" data-tab="refactor">重构优化 <span class="count" id="count-refactor">0</span></button>
+  <button class="tab" data-tab="review">代码审查 <span class="count" id="count-review">0</span></button>
+  <button class="tab" data-tab="test">测试编写 <span class="count" id="count-test">0</span></button>
+  <button class="tab" data-tab="docs">文档注释 <span class="count" id="count-docs">0</span></button>
+  <button class="tab" data-tab="arch">架构设计 <span class="count" id="count-arch">0</span></button>
+  <button class="tab" data-tab="git">Git 操作 <span class="count" id="count-git">0</span></button>
+  <button class="tab" data-tab="devops">DevOps <span class="count" id="count-devops">0</span></button>
+  <button class="tab" data-tab="video">视频制作 <span class="count" id="count-video">0</span></button>
+  <button class="tab" data-tab="app">应用开发 <span class="count" id="count-app">0</span></button>
+  <button class="tab" data-tab="advanced">高级技术 <span class="count" id="count-advanced">0</span></button>
+  <button class="tab" data-tab="trending">热点趋势 <span class="count" id="count-trending">0</span></button>
+  <button class="tab" data-tab="aiart">🎨 AI 绘画 <span class="count" id="count-aiart">0</span></button>
+  <button class="tab" data-tab="writing">✍️ 写作营销 <span class="count" id="count-writing">0</span></button>
+  <button class="tab" data-tab="llmtips">🤖 AI 使用技巧 <span class="count" id="count-llmtips">0</span></button>
+  <button class="tab" data-tab="custom">⚡ 我的自定义 <span class="count" id="count-custom">0</span></button>
+</div>
+
+<div id="panels" class="grid-view"></div>
+
+<!-- 提示词组装器 -->
+<div class="tool-panel" id="generator">
+  <div class="tool-header">
+    <div class="tool-header-left">
+      <h2>🪄 提示词组装器</h2>
+      <p>选择模板，填入参数，一键生成可用提示词</p>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="form-group"><label>模板</label><select id="gen-template" onchange="genTemplateChange()"><option value="">-- 选择模板 --</option></select></div>
+    <div class="form-group"><label>语言 / 框架</label><input id="gen-lang" placeholder="TypeScript / Python / React..." oninput="renderGen()"></div>
+    <div class="form-group"><label>文件路径</label><input id="gen-file" placeholder="src/services/auth.ts" oninput="renderGen()"></div>
+    <div class="form-group"><label>功能 / 目标描述</label><input id="gen-feature" placeholder="用户登录 + JWT 认证" oninput="renderGen()"></div>
+  </div>
+  <div class="form-group" style="margin-bottom:10px"><label>额外约束（可选）</label><textarea id="gen-extra" placeholder="例如：使用 zod 验证、添加速率限制..." oninput="renderGen()"></textarea></div>
+  <div class="gen-output" id="gen-output"></div>
+  <div class="btn-row" style="margin-top:10px">
+    <button class="btn primary" onclick="copyGen()">📋 复制结果</button>
+    <button class="btn" onclick="clearGen()">清空</button>
+  </div>
+</div>
+
+<!-- AI 一键优化 -->
+<div class="tool-panel" style="margin-top:16px">
+  <div class="tool-header">
+    <div class="tool-header-left">
+      <h2>✨ AI 提示词优化器</h2>
+      <p>输入粗略想法，DeepSeek 自动优化为结构化长提示词</p>
+    </div>
+  </div>
+  <div class="api-key-bar">
+    <label>🔑 DeepSeek API Key</label>
+    <input type="password" id="deepseek-api-key" placeholder="sk-..." />
+    <button class="save-btn" onclick="saveApiKey()">保存</button>
+  </div>
+  <div class="key-hint">🔒 Key 仅保存在本地浏览器，仅用于调用 DeepSeek API</div>
+  <div class="form-grid">
+    <div class="form-group"><label>你的粗略想法</label><input id="ai-idea" placeholder="例如：写一个关于 React Hooks 的教程视频脚本"></div>
+    <div class="form-group"><label>优化目标</label>
+      <select id="ai-goal">
+        <option value="general">通用提示词优化</option>
+        <option value="code">代码开发场景</option>
+        <option value="content">内容创作场景</option>
+        <option value="video">视频脚本场景</option>
+        <option value="marketing">营销文案场景</option>
+        <option value="image">AI 绘图场景</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-group" style="margin-bottom:12px"><label>补充说明（可选）</label><textarea id="ai-context" placeholder="目标受众、风格要求、限制条件等..."></textarea></div>
+  <div class="btn-row" style="margin-bottom:8px">
+    <button class="btn primary" onclick="aiOptimize()">🤖 AI 一键优化</button>
+    <button class="btn" onclick="clearAiOptimizer()">清空</button>
+  </div>
+  <div class="gen-output" id="ai-output"></div>
+  <div class="btn-row" style="margin-top:8px">
+    <button class="btn" onclick="copyAiOutput()">📋 复制结果</button>
+    <button class="btn" onclick="saveAiAsCustom()">⭐ 保存为自定义提示词</button>
+  </div>
+</div>
+
+<!-- 视频提示词生成器（原有功能保留）-->
+<div class="tool-panel" style="margin-top:16px">
+  <div class="tool-header">
+    <div class="tool-header-left">
+      <h2>🎬 视频提示词生成器</h2>
+      <p>输入视频需求，生成结构化制作提示词</p>
+    </div>
+  </div>
+  <div class="form-grid">
+    <div class="form-group"><label>主题 / 核心想法</label><input id="opt-topic" placeholder="例如：做一个关于 DeepSeek 的测评视频"></div>
+    <div class="form-group"><label>视频类型</label>
+      <select id="opt-type"><option value="">-- 选择 --</option><option>产品宣传</option><option>技术教程</option><option>Vlog 日常</option><option>短视频带货</option><option>品牌纪录片</option><option>动画解说</option><option>直播带货</option><option>AI 生成视频</option><option>系列内容</option><option>其他</option></select>
+    </div>
+    <div class="form-group"><label>目标时长</label><input id="opt-duration" placeholder="例如：5 分钟 / 30-60 秒"></div>
+    <div class="form-group"><label>目标平台</label><input id="opt-platform" placeholder="例如：抖音+B站+YouTube"></div>
+    <div class="form-group"><label>风格 / 调性</label><input id="opt-style" placeholder="例如：电影感、快节奏、幽默"></div>
+    <div class="form-group"><label>目标受众</label><input id="opt-audience" placeholder="例如：25-35岁程序员"></div>
+  </div>
+  <div class="form-group" style="margin-bottom:10px"><label>关键信息 / 卖点</label><textarea id="opt-keypoints" placeholder="每行一个卖点" style="min-height:70px"></textarea></div>
+  <div class="form-group" style="margin-bottom:12px"><label>特殊要求</label><textarea id="opt-refs" placeholder="参考风格、双语字幕等..." style="min-height:50px"></textarea></div>
+  <div class="btn-row">
+    <button class="btn primary" onclick="optimizePrompt()">✨ 生成视频提示词</button>
+    <button class="btn" onclick="copyOptimized()">📋 复制</button>
+    <button class="btn" onclick="clearOptimizer()">清空</button>
+  </div>
+  <div class="gen-output" id="opt-output" style="margin-top:12px;min-height:60px"></div>
+</div>
+
+<footer><p>Codex 提示词工坊 v2 · 覆盖开发·AI·创作·营销全流程 · 直接复制即用</p></footer>
+<div class="toast" id="toast"></div>
+
+<!-- 收藏夹抽屉 -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeFavDrawer()"></div>
+<div class="drawer" id="fav-drawer">
+  <div class="drawer-head">
+    <h3>⭐ 收藏夹</h3>
+    <button class="drawer-close" onclick="closeFavDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="fav-body"></div>
+  <div class="drawer-footer">
+    <button class="btn" onclick="exportFavorites()" style="flex:1">📤 导出收藏</button>
+    <button class="btn" style="flex:1" onclick="clearFavorites()">🗑️ 清空收藏</button>
+  </div>
+</div>
+
+<!-- 导入/导出弹窗 -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <h3>📦 导入 / 导出提示词</h3>
+      <button class="drawer-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-tabs">
+        <button class="mt-btn active" onclick="switchModalTab('export',this)">导出</button>
+        <button class="mt-btn" onclick="switchModalTab('import',this)">导入自定义</button>
+        <button class="mt-btn" onclick="switchModalTab('add',this)">新增提示词</button>
+      </div>
+      <div id="modal-export">
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:14px">将所有内置提示词或自定义提示词导出为 JSON 文件</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" onclick="exportAll()">📤 导出全部提示词</button>
+          <button class="btn" onclick="exportCustomOnly()">📤 仅导出自定义</button>
+          <button class="btn" onclick="exportFavorites()">📤 导出收藏夹</button>
+        </div>
+      </div>
+      <div id="modal-import" style="display:none">
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:14px">导入 JSON 格式的提示词文件（支持批量导入）</p>
+        <textarea id="import-json" style="width:100%;min-height:140px;background:var(--code-bg);border:1px solid var(--border2);border-radius:8px;padding:12px;color:var(--text);font-family:monospace;font-size:.78rem;resize:vertical" placeholder='[{"title":"我的提示词","desc":"描述","lang":"通用","type":"Custom","body":"提示词内容 {feature}"}]'></textarea>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button class="btn primary" onclick="importCustomPrompts()">✅ 导入</button>
+          <label style="font-size:.78rem;color:var(--muted)">或上传 JSON 文件：</label>
+          <input type="file" id="import-file" accept=".json" onchange="loadImportFile()" style="font-size:.75rem;color:var(--muted)">
+        </div>
+      </div>
+      <div id="modal-add" style="display:none">
+        <div class="form-grid" style="margin:0 0 12px">
+          <div class="form-group"><label>标题</label><input id="add-title" placeholder="提示词名称"></div>
+          <div class="form-group"><label>描述</label><input id="add-desc" placeholder="简短描述"></div>
+          <div class="form-group"><label>语言/平台</label><input id="add-lang" placeholder="通用 / React / 小红书..."></div>
+          <div class="form-group"><label>类型标签</label><input id="add-type" placeholder="Custom / Script..."></div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px"><label>提示词内容（用 {feature} {lang} 等作占位符）</label><textarea id="add-body" style="min-height:100px" placeholder="你的提示词内容..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModalDirect()">取消</button>
+      <button class="btn primary" id="modal-confirm-btn" onclick="handleModalConfirm()">确认</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- 分享弹窗 -->
+<div class="modal-overlay" id="share-modal" onclick="closeShareModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <h3>🔗 分享提示词</h3>
+      <button class="drawer-close" onclick="closeShareModalDirect()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:16px">
+        <div style="font-size:1rem;font-weight:600;color:#e8edff;margin-bottom:4px" id="share-title"></div>
+        <div style="font-size:.78rem;color:var(--muted)" id="share-desc"></div>
+      </div>
+      <div id="share-body"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" onclick="copyShareLink()" style="flex:1">📋 复制分享链接</button>
+        <button class="btn" onclick="copyShareText()" style="flex:1">📝 复制分享文本</button>
+      </div>
+      <div style="margin-top:10px">
+        <button class="btn" onclick="saveSharedPrompt()" id="share-save-btn" style="display:none;width:100%">💾 保存到自定义列表</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeShareModalDirect()">关闭</button>
+    </div>
+  </div>
+</div><button class="fab" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">↑</button>
+
+<script>
+// ========== DATA ==========
+var P = [{"id":1,"cat":"generate","title":"创建 REST API 端点","desc":"完整的 CRUD 路由 + 控制器 + 验证","lang":"通用","type":"API","body":"在 {file} 中创建 {feature} REST API 端点，包含：\n1. 路由定义（GET/POST/PUT/DELETE）\n2. 请求参数验证\n3. 错误处理和 HTTP 状态码\n4. 数据库查询逻辑\n遵循项目已有代码风格。"},{"id":2,"cat":"generate","title":"实现数据模型","desc":"创建数据库模型/实体类","lang":"通用","type":"Model","body":"在 {file} 中创建 {feature} 数据模型。\n要求：使用项目已有 ORM，包含字段/类型/默认值/索引/关联，编写验证规则。"},{"id":3,"cat":"generate","title":"创建 React 组件","desc":"带 TypeScript 的 React 组件","lang":"React/TS","type":"Component","body":"在 {file} 中创建 {feature} React 组件。\n要求：TypeScript + 完整 Props 接口，处理 loading/empty/error 状态，遵循项目结构和命名。"},{"id":4,"cat":"generate","title":"编写工具函数","desc":"纯函数/工具方法","lang":"通用","type":"Util","body":"在 {file} 中实现 {feature} 工具函数。\n要求：纯函数无副作用，完整 TSDoc 注释，处理边界情况，遵循已有工具函数风格。"},{"id":5,"cat":"generate","title":"创建中间件","desc":"Express/Koa/Next.js 中间件","lang":"Node.js","type":"Middleware","body":"在 {file} 中创建 {feature} 中间件。\n要求：符合框架中间件签名，正确处理 next() 和错误传递，包含使用示例。"},{"id":6,"cat":"generate","title":"创建自定义 Hook","desc":"React 自定义 Hook","lang":"React","type":"Hook","body":"在 {file} 中创建 {feature} 自定义 Hook。\n要求：完整 TS 泛型支持，处理清理逻辑，合理依赖数组，添加使用示例。"},{"id":7,"cat":"generate","title":"生成 CLI 命令","desc":"命令行工具 Command/Subcommand","lang":"通用","type":"CLI","body":"实现 {feature} CLI 命令。\n要求：使用项目已有 CLI 框架，定义参数/选项/标志，添加 --help 文本，处理输入验证。"},{"id":8,"cat":"generate","title":"编写配置文件","desc":"Webpack/Vite/ESLint 等","lang":"通用","type":"Config","body":"为项目创建 {feature} 配置文件。\n要求：分析现有技术栈，配置合理默认值，添加注释说明，不破坏现有功能。"},{"id":9,"cat":"generate","title":"实现设计模式","desc":"单例/工厂/观察者等","lang":"通用","type":"Pattern","body":"在 {file} 中实现 {feature}，使用合适的设计模式。\n要求：分析需求选择模式，解释选型理由，实现简洁可测试。"},{"id":10,"cat":"generate","title":"GraphQL Resolver","desc":"GraphQL 查询和变更解析器","lang":"GraphQL","type":"API","body":"在 {file} 中实现 {feature} GraphQL Resolver。\n要求：定义 Schema 和类型，实现 Query/Mutation，处理 N+1，权限校验。"},{"id":21,"cat":"debug","title":"修复运行时错误","desc":"根据错误堆栈定位并修复","lang":"通用","type":"Fix","body":"修复 {file} 中的错误：{feature}\n\n请：1.读取相关文件 2.分析根因 3.最小改动修复 4.确保不引入新问题。"},{"id":22,"cat":"debug","title":"修复 TS 类型错误","desc":"不用 any 的类型修复","lang":"TypeScript","type":"Fix","body":"修复 {file} 中 TS 类型错误：{feature}\n\n不用 any/@ts-ignore，修改接口时同步更新引用，必要时加类型守卫。"},{"id":23,"cat":"debug","title":"性能瓶颈排查","desc":"定位并优化慢查询/慢渲染","lang":"通用","type":"Perf","body":"分析 {file} 中的性能问题：{feature}\n\n识别瓶颈、提出方案并实施、说明预期改善、不过度优化保持可读性。"},{"id":24,"cat":"debug","title":"异步/并发问题","desc":"Race condition/Promise 错误","lang":"JS/TS","type":"Fix","body":"排查 {file} 中的异步问题：{feature}\n\n检查 Promise 链错误处理、竞态条件、资源释放、错误边界。"},{"id":25,"cat":"debug","title":"白屏/空页面排查","desc":"前端页面不渲染","lang":"前端","type":"Debug","body":"排查 {feature} 页面无法正常渲染。检查组件渲染条件/路由、数据获取逻辑、CSS 隐藏、控制台报错。"},{"id":35,"cat":"refactor","title":"拆分大文件","desc":"300+行文件拆分为多模块","lang":"通用","type":"Refactor","body":"重构 {file}，按单一职责拆分为更小模块。每个模块不超过150行，保持公共API不变，更新所有导入引用。"},{"id":36,"cat":"refactor","title":"提取可复用逻辑","desc":"重复代码提取为共享模块","lang":"通用","type":"Refactor","body":"扫描项目中与 {feature} 相关的重复代码，提取为共享模块。搜索类似模式、设计通用接口、替换所有重复处。"},{"id":37,"cat":"refactor","title":"改善错误处理","desc":"统一错误处理模式","lang":"通用","type":"Refactor","body":"审查 {file} 的错误处理，按项目最佳实践统一重构。不静默吞错误、友好提示、记录关键日志、使用已有错误类。"},{"id":40,"cat":"refactor","title":"any 转强类型","desc":"TS any 替换为具体类型","lang":"TypeScript","type":"Refactor","body":"将 {file} 中所有 any 替换为具体类型：{feature}。定义清晰 interface/type，使用泛型，必要时用 unknown+类型守卫。"},{"id":50,"cat":"review","title":"全面代码审查","desc":"安全/性能/可读性/最佳实践","lang":"通用","type":"Review","body":"对 {file} 进行全面代码审查。指出：安全漏洞、性能问题、可读性改进、不符合规范、边界情况遗漏。按严重程度排序。"},{"id":51,"cat":"review","title":"安全审计","desc":"OWASP Top 10 专项检查","lang":"通用","type":"Security","body":"对 {file} 安全审计：SQL注入、XSS/CSRF、认证/授权漏洞、敏感数据泄露、不安全反序列化。给出CWE编号和修复方案。"},{"id":60,"cat":"test","title":"编写单元测试","desc":"核心函数的完整测试","lang":"通用","type":"Unit","body":"为 {file} 中所有导出函数编写单元测试。使用项目框架，覆盖正常/边界/错误，清晰描述，Mock 外部依赖，AAA 模式。"},{"id":61,"cat":"test","title":"编写集成测试","desc":"API 端点集成测试","lang":"通用","type":"Integration","body":"为 {feature} 编写集成测试。测试真实数据流，使用测试数据库/mock，覆盖成功失败路径，测试后清理。"},{"id":62,"cat":"test","title":"编写 E2E 测试","desc":"用户流程端到端测试","lang":"前端","type":"E2E","body":"为 {feature} 编写 E2E 测试。模拟真实操作，覆盖核心业务，合理等待断言，用 data-testid 定位。"},{"id":72,"cat":"docs","title":"添加 JSDoc/TSDoc","desc":"公开 API 的文档注释","lang":"JS/TS","type":"Doc","body":"为 {file} 中所有公开函数/类/接口添加文档注释。@param/@returns/@throws/@example，使用项目已有格式，中文描述。"},{"id":73,"cat":"docs","title":"编写 README","desc":"项目 README 创建或更新","lang":"通用","type":"Doc","body":"为 {feature} 编写/更新 README.md。简介、快速开始、使用示例、项目结构、贡献指南、许可证。"},{"id":82,"cat":"arch","title":"技术方案设计","desc":"新功能技术方案","lang":"通用","type":"Design","body":"为 {feature} 设计技术方案。需求和范围、技术选型及理由、数据模型、API设计、核心流程伪代码、风险和应对、预估工作量。"},{"id":84,"cat":"arch","title":"数据库设计","desc":"表结构设计和迁移","lang":"通用","type":"DB","body":"为 {feature} 设计数据库方案。ER描述、表结构（字段/类型/约束）、索引策略、迁移脚本、查询预估。"},{"id":94,"cat":"git","title":"生成 Commit Message","desc":"Conventional Commits 格式","lang":"通用","type":"Git","body":"查看暂存区改动，生成 Conventional Commits 提交信息。格式：type(scope): description。类型：feat/fix/refactor/docs/test/chore/perf。"},{"id":95,"cat":"git","title":"解决合并冲突","desc":"智能分析和解决冲突","lang":"通用","type":"Git","body":"分析当前合并冲突并智能解决。读取冲突文件、理解双方意图、给出建议并执行、确保功能完整、运行测试验证。"},{"id":102,"cat":"devops","title":"Docker 化项目","desc":"Dockerfile 和 compose","lang":"通用","type":"Docker","body":"为 {feature} 创建 Docker 配置。多阶段构建优化镜像、docker-compose 编排、.dockerignore、非 root 运行。"},{"id":103,"cat":"devops","title":"CI/CD 流水线","desc":"GitHub Actions / GitLab CI","lang":"通用","type":"CI/CD","body":"为 {feature} 创建 CI/CD 配置。lint→test→build→deploy，合理缓存，按变更触发，失败通知。"},{"id":114,"cat":"video","title":"视频脚本生成","desc":"短视频/宣传片脚本编写","lang":"视频","type":"Script","body":"为 {feature} 编写视频脚本。\n要求：分镜描述、旁白/对白、时长预估、转场建议、BGM情绪指引。输出格式按场景编号。"},{"id":115,"cat":"video","title":"FFmpeg 视频处理","desc":"剪辑/转码/合并/压缩","lang":"视频","type":"FFmpeg","body":"编写 {feature} 的 FFmpeg 命令。\n要求：指定输入输出格式、编码参数、分辨率/帧率、比特率控制、音频处理。命令可跨平台运行。"},{"id":129,"cat":"app","title":"Electron 桌面应用","desc":"Electron 项目脚手架","lang":"Electron","type":"Desktop","body":"创建 {feature} Electron 桌面应用。\n要求：主进程/渲染进程分离、IPC 通信、系统托盘/菜单、自动更新、打包配置（electron-builder）。"},{"id":132,"cat":"app","title":"Chrome 扩展","desc":"浏览器扩展开发","lang":"Extension","type":"Browser","body":"创建 {feature} Chrome 扩展。\n要求：Manifest V3、Content Script/Background/Popup、消息通信、存储 API、权限最小化。"},{"id":159,"cat":"advanced","title":"分布式系统设计","desc":"共识算法/数据分片/最终一致性","lang":"通用","type":"Distributed","body":"为 {feature} 设计分布式系统方案。\n1. CAP 权衡分析（选 AP/CP/CA 并说明理由）\n2. 共识算法选型（Raft/Paxos/Gossip）\n3. 数据分片策略（Range/Hash/Directory）\n4. 复制策略（主从/多主/无主）\n5. 冲突解决（CRDT/Last-Write-Wins/向量时钟）\n6. 故障检测和恢复机制\n给出架构图和伪代码。"},{"id":179,"cat":"trending","title":"AI 短视频脚本生成","desc":"用 AI 批量生成抖音/小红书短视频脚本","lang":"AI","type":"ShortVideo","body":"为 {feature} 用 AI 批量生成短视频脚本。\n1. 账号定位分析（赛道/人设/风格）\n2. 爆款结构：3秒钩子+痛点共鸣+解决方案+CTA\n3. 生成5个不同角度的脚本变体\n4. 每个脚本标注：适用时间段、预估完播率、互动引导点\n输出可直接用于拍摄的分镜脚本。"},{"id":180,"cat":"trending","title":"AI 绘画提示词工程","desc":"Midjourney/SD/DALL-E 提示词优化","lang":"AI","type":"ArtGen","body":"为 {feature} 编写 AI 绘画提示词。\n1. 平台适配（MJ/Stable Diffusion/可灵/通义万相）\n2. 提示词结构：主体+风格+光影+构图+画质+否定词\n3. 风格参考库（赛博朋克/新中式/3D渲染/水彩/像素风）\n4. 参数调优（--ar/--s/--chaos/CFG/Steps）\n5. 批量生成策略和筛选标准\n输出5组高质量提示词+参数配置。"},
+// ===== 新增：AI 绘画分类 =====
+{"id":201,"cat":"aiart","title":"Midjourney 人像写真","desc":"高质量真实人物写真提示词","lang":"MJ","type":"Portrait","isNew":true,"body":"Generate a high-quality portrait photo of {feature}\n\nPrompt structure:\n--主体-- a [age] [gender] person, [facial features], [expression]\n--风格-- photorealistic, hyperdetailed skin texture, 8K\n--光线-- [golden hour / studio soft light / dramatic side lighting]\n--构图-- [close-up face / half body / full body]\n--背景-- [blurred bokeh / urban street / natural environment]\n--参数-- --ar 2:3 --s 750 --v 6\n\n否定提示词: ugly, deformed, blurry, watermark, extra limbs\n\n请根据以上框架，为「{feature}」生成5组提示词变体。"},{"id":202,"cat":"aiart","title":"Stable Diffusion 风格迁移","desc":"将图片风格迁移到目标艺术风格","lang":"SD","type":"Style","isNew":true,"body":"为 {feature} 设计 Stable Diffusion 风格迁移提示词。\n\n【基础框架】\n1. 主体描述：详细描述要保留的核心内容\n2. 目标风格：[油画/水彩/赛博朋克/宫崎骏/梵高/浮世绘]\n3. 关键词堆叠：\n   - 画质：masterpiece, best quality, ultra-detailed, 4K\n   - 风格强化：in the style of [artist], [era] art style\n   - 光影：dramatic lighting, cinematic, volumetric fog\n4. ControlNet 参数建议：\n   - 风格迁移用 Style Transfer 模型\n   - 姿势保留用 OpenPose\n   - 线条保留用 Canny/Lineart\n5. 推荐参数：Steps=28, CFG=7, Sampler=DPM++ 2M Karras\n\n【否定提示词】\nbad quality, blurry, cropped, deformed, extra fingers, watermark\n\n输出3种风格的完整提示词配置。"},{"id":203,"cat":"aiart","title":"DALL-E 3 概念设计","desc":"产品/UI/Logo 概念设计提示词","lang":"DALL-E","type":"Design","isNew":true,"body":"用 DALL-E 3 为 {feature} 生成概念设计图。\n\n【提示词模板】\n基础描述：A [product/logo/UI design] for [项目名], [风格描述]\n\n设计风格选择（任选其一）：\n- 极简主义：minimalist, clean lines, white space, sans-serif typography\n- 赛博朋克：cyberpunk aesthetic, neon glow, dark background, holographic\n- 自然有机：organic shapes, earth tones, hand-crafted feel, warm\n- 未来科技：futuristic, sleek, metallic, blue-tinted, high-tech\n\n构图要求：\n- Logo：centered composition, scalable, recognizable at small sizes\n- UI界面：realistic mockup, device frame, app interface\n- 产品：product photography style, studio lighting, white background\n\nDALL-E 特有技巧：\n- 在描述末尾加「in the style of [参考]」\n- 指定「vector illustration」获得扁平设计\n- 「3D render」获得立体效果\n\n输出5组不同风格的完整提示词。"},{"id":204,"cat":"aiart","title":"AI 角色设计","desc":"游戏/动漫原创角色设计","lang":"MJ/SD","type":"Character","isNew":true,"body":"为 {feature} 设计原创角色。\n\n【角色描述框架】\n1. 基本信息：[年龄/性别/种族/职业]\n2. 外貌特征：\n   - 发型发色：[具体描述]\n   - 眼睛：[颜色/形状/特征]\n   - 体型身形：[具体描述]\n3. 服装设计：\n   - 主要服装：[风格/颜色/材质]\n   - 配饰：[帽子/武器/道具]\n   - 整体色系：[主色+辅色+点缀色]\n4. 性格氛围：[关键词描述气质]\n5. 风格参考：[动漫风格/写实/像素/3D]\n\n【MJ 提示词模板】\nfull body character design of [描述], [风格关键词], turnaround sheet, front view and side view, white background, character sheet, game art style --ar 16:9 --s 500\n\n【SD 提示词模板】\ncharacter design, [描述], concept art, detailed, [风格], clean lines, multiple views\n\n输出完整角色设定+3组提示词变体。"},{"id":205,"cat":"aiart","title":"AI 场景/背景生成","desc":"环境场景/游戏背景/壁纸生成","lang":"MJ/SD","type":"Scene","isNew":true,"body":"为 {feature} 生成高质量场景背景图。\n\n【场景类型模板】\n\nA. 自然景观\n{feature} landscape, [time of day: golden hour/blue hour/night], [weather: misty/stormy/clear], [season], photorealistic, cinematic, --ar 16:9\n\nB. 城市场景  \n{feature} cityscape, [future/present/historical], [perspective: aerial/street level/wide angle], detailed architecture, atmospheric lighting --ar 21:9\n\nC. 奇幻世界\n{feature} fantasy environment, [magic/ancient/ethereal], epic scale, concept art, highly detailed, matte painting style\n\nD. 室内空间\n{feature} interior design, [style: modern/industrial/cozy/luxury], natural lighting, architectural visualization, photorealistic\n\n【增强关键词库】\n氛围：moody, ethereal, cinematic, atmospheric, immersive\n质量：8K, ultra-detailed, masterpiece, trending on ArtStation\n光线：god rays, volumetric light, ambient occlusion\n\n输出3个不同构图角度的完整提示词。"},
+// ===== 新增：写作营销分类 =====
+{"id":301,"cat":"writing","title":"爆款标题生成器","desc":"公众号/小红书/知乎爆款标题","lang":"写作","type":"Title","isNew":true,"body":"为 {feature} 生成多平台爆款标题。\n\n【5大标题公式】\n1. 数字清单型：「X个/X步/X种」+ 核心价值\n   示例：「7个让你代码效率翻3倍的 VS Code 插件」\n\n2. 痛点反问型：「你是否还在...」/ 「为什么你的...总是...」\n   示例：「为什么你学了3年编程还找不到工作？」\n\n3. 反常识型：「其实...」/ 「大多数人不知道的...」\n   示例：「其实 99% 的程序员都用错了 Git」\n\n4. 对比冲突型：「vs」/ 「从...到...」/ 「...竟然比...好」\n   示例：「用了 Cursor 一个月，我把 VS Code 卸载了」\n\n5. 情感共鸣型：「作为...，我终于...」/ 「写给...的一封信」\n   示例：「写给每一个深夜还在 debug 的程序员」\n\n请为「{feature}」生成每种公式各3个标题（共15个），并标注适用平台。"},{"id":302,"cat":"writing","title":"小红书爆款笔记","desc":"完整小红书图文笔记模板","lang":"小红书","type":"RedNote","isNew":true,"body":"为 {feature} 写一篇小红书爆款笔记。\n\n【结构模板】\n标题（含emoji，30字内，含搜索关键词）：\n\n第一张图建议：[封面设计说明]\n\n正文：\n🔥 开头钩子（1-2句，引发共鸣或好奇）：\n\n✅ 干货内容（3-5个要点，每点加emoji）：\n1. \n2. \n3. \n\n💡 个人心得或小技巧：\n\n🎯 总结/金句：\n\n互动引导（评论区引导语）：\n\n话题标签（10-15个，从大到小）：\n#{feature}相关 #干货分享 #你的细分话题\n\n【写作要求】\n- 口语化，真实感强，像朋友聊天\n- 段落短，每段2-3行\n- 用「我」视角，有个人经历\n- 避免硬广感，植入要自然\n- 评论区第一条预设好互动话题\n\n输出完整笔记内容+配图建议。"},{"id":303,"cat":"writing","title":"品牌文案框架","desc":"产品/服务品牌核心文案","lang":"营销","type":"Brand","isNew":true,"body":"为 {feature} 撰写品牌核心文案体系。\n\n【文案架构】\n\n1. 品牌 Slogan（3-5字核心口号）：\n要求：易记、有画面感、传递核心价值\n生成5个候选方案\n\n2. 品牌定位句（10-20字）：\n公式：[目标人群] 的 [产品类别]，[核心差异化价值]\n\n3. 产品卖点文案（针对核心功能）：\n- 功能描述（理性）：\n- 情感描述（感性）：\n- 场景描述（代入）：\n\n4. 首屏 Hero 文案：\n- 大标题（5-10字，冲击力强）：\n- 副标题（15-25字，解释价值）：\n- CTA 按钮文字（2-4字，行动导向）：\n\n5. 不同渠道文案变体：\n- 朋友圈（个人分享感）：\n- 微博（互动话题感）：\n- 知乎（专业解释感）：\n\n【文案风格】\n请指定：[理性克制/温暖治愈/活力年轻/高端精英/幽默有趣]\n\n输出完整品牌文案手册。"},{"id":304,"cat":"writing","title":"长文深度文章写作","desc":"知乎/公众号/博客深度长文","lang":"写作","type":"LongForm","isNew":true,"body":"为 {feature} 写一篇深度长文。\n\n【文章结构】\n\n一、标题策略\n- 主标题（引发好奇/共鸣）\n- 副标题（说明内容/承诺价值）\n\n二、文章框架（选一）\nA. 问题驱动型：现象→根因→解决方案→案例验证\nB. 观点辩论型：主流观点→反驳→新观点→论证→总结\nC. 经验总结型：背景→关键经历→学到的教训→给读者的建议\nD. 趋势分析型：现状→变化信号→趋势预判→行动建议\n\n三、开头3种写法\n1. 场景代入（让读者感同身受）\n2. 数据震惊（用反常识数据开头）\n3. 故事开场（具体的人和事）\n\n四、内容要求\n- 字数：2000-5000字\n- 每1000字有一个强观点或实用方法\n- 配3-5个真实案例或数据\n- 金句密度：每500字至少1句可截图传播的话\n- 结尾有明确的行动号召\n\n五、SEO关键词布局\n- 核心词（标题+前150字）：\n- 相关词（正文自然嵌入）：\n\n输出完整文章大纲+开头500字示例。"},{"id":305,"cat":"writing","title":"营销邮件写作","desc":"B2B/B2C 转化率高的营销邮件","lang":"营销","type":"Email","isNew":true,"body":"为 {feature} 撰写高转化率营销邮件。\n\n【邮件结构（AIDA公式）】\n\n主题行（Subject Line）：\n- 个性化：[姓名], 我有个问题要问你...\n- 好奇心：你昨天错过了什么？\n- 紧迫性：今天最后一天（无夸大）\n生成5个主题行变体\n\n预览文本（Preview Text，40-60字）：\n主题行的延伸，增加打开率\n\n邮件正文：\n开头（Attention）：\n- 用一句话抓住注意力\n- 直接说明与收件人的关联\n\n兴趣（Interest）：\n- 描述他们面临的问题/机会\n- 用数据或故事建立共鸣\n\n欲望（Desire）：\n- 展示产品/服务如何解决问题\n- 用具体结果说话（XX客户实现了YY）\n\n行动（Action）：\n- 一个清晰的CTA按钮\n- 降低行动门槛（免费/无风险/1分钟）\n\nP.S.（增加可信度）：\n- 社会证明或限时提醒\n\n【输出格式】\n- HTML邮件代码（可直接用）\n- 纯文本版本（备用）\n- A/B测试方案（2个主题行变体）"},{"id":306,"cat":"writing","title":"产品描述/详情页文案","desc":"电商产品详情页卖点文案","lang":"电商","type":"Product","isNew":true,"body":"为 {feature} 编写电商产品详情页文案。\n\n【详情页文案框架】\n\n1. 首屏文案（3秒留住用户）\n- 产品名称+核心卖点（10字内）\n- 差异化利益点（20字内）\n- 价格锚定展示\n\n2. 用户痛点（引发共鸣）\n描述买家在使用竞品或没有该产品时遇到的具体困扰，用「你是否...」句式\n\n3. 产品解决方案（展示功能）\n每个功能点的写法：功能名称 → 工作原理 → 用户收益\n避免只说参数，要说用户得到什么\n\n4. 卖点对比表\n| 对比维度 | 竞品 | 本品 |\n选3-5个用户最关心的维度\n\n5. 使用场景（7个场景法）\n列举7个不同的使用场景，触达更多人群\n\n6. 用户评价展示\n真实评价的展示结构：头像+昵称+购买记录+评价内容+晒图\n\n7. 常见问题 FAQ\n列举5个最常被问到的问题+简短有力的回答\n\n8. 结尾CTA\n限时优惠+保障承诺+购买按钮\n\n输出完整详情页文案脚本。"},
+// ===== 新增：LLM 使用技巧分类 =====
+{"id":401,"cat":"llmtips","title":"Claude 超级系统提示词","desc":"让 Claude 输出质量提升 10 倍的系统提示","lang":"Claude","type":"System","isNew":true,"body":"以下是一个高质量的 Claude 系统提示词模板，用于 {feature} 场景：\n\n---\n你是一名资深 [角色]，拥有 [X] 年在 [领域] 的实战经验。\n\n【你的工作方式】\n- 思考前先分析用户的真实意图，而不仅仅是字面需求\n- 回答时先给出结论，再展开论证（金字塔原理）\n- 用具体的例子和数据支撑观点，避免空泛表述\n- 遇到不确定的内容，明确标注「我不确定」而不是编造\n\n【输出格式规范】\n- 复杂问题先给 TL;DR 摘要\n- 代码总是放在代码块中并标注语言\n- 列表不超过5项，超过则分组\n- 技术术语首次出现时给出解释\n\n【限制和边界】\n- 不提供 [明确禁止的内容]\n- 涉及 [敏感话题] 时，给出多角度观点\n- 如果问题超出你的能力范围，直接说明并建议更好的资源\n\n【风格偏好】\n- [正式/友好/幽默/简洁] 的表达风格\n- 用中文回答，除非用户使用其他语言\n---\n\n如何使用：将以上内容放入 Claude 的 System Prompt 框中，然后开始对话。"},{"id":402,"cat":"llmtips","title":"Chain-of-Thought 提示技巧","desc":"让 AI 一步步推理，提升准确率","lang":"通用","type":"CoT","isNew":true,"body":"使用 Chain-of-Thought（思维链）提示词，让 AI 对 {feature} 进行逐步推理。\n\n【基础 CoT 模板】\n请一步一步地思考这个问题：{feature}\n\n思考过程：\n1. 首先，分析问题的关键要素...\n2. 然后，考虑可能的方案...\n3. 评估每个方案的优缺点...\n4. 最终得出结论...\n\n【高级变体】\n\nA. 自我一致性（Self-Consistency）：\n「请从3个不同角度思考 {feature}，然后综合给出最终答案。」\n\nB. 树形思维（Tree of Thoughts）：\n「请列出解决 {feature} 的3条不同路径，对每条路径做出评估，选择最优路径继续深入。」\n\nC. 反向验证（Reverse Verification）：\n「请先给出解答，然后逆向验证你的答案是否正确，找出可能的漏洞。」\n\nD. 专家辩论法：\n「请扮演3位专家（[A专家]、[B专家]、[C专家]）对 {feature} 进行辩论，最终给出综合结论。」\n\n【什么时候用 CoT？】\n✅ 数学计算和逻辑推理\n✅ 复杂决策分析\n✅ 代码调试\n❌ 简单事实查询（不需要）\n❌ 创意写作（会限制想象力）"},{"id":403,"cat":"llmtips","title":"Few-Shot 示例提示","desc":"通过示例教会 AI 你想要的格式","lang":"通用","type":"FewShot","isNew":true,"body":"用 Few-Shot 提示词让 AI 模仿你的输出格式，处理 {feature} 任务。\n\n【模板结构】\n\n任务说明：[描述任务]\n\n示例一：\n输入：[示例输入1]\n输出：[示例输出1]\n\n示例二：\n输入：[示例输入2]\n输出：[示例输出2]\n\n示例三：\n输入：[示例输入3]\n输出：[示例输出3]\n\n现在请处理：\n输入：{feature}\n输出：\n\n【Few-Shot 最佳实践】\n1. 示例数量：3-5个最佳，太多占用 context\n2. 示例多样性：覆盖不同情况，包括边界情况\n3. 格式一致：每个示例保持完全相同的输出格式\n4. 代表性：选择最典型的案例，不要选太简单或太复杂的\n\n【适用场景】\n- 数据格式转换（JSON→Markdown）\n- 统一的文案风格\n- 分类标注任务\n- 信息提取（从非结构化文本提取结构化数据）"},{"id":404,"cat":"llmtips","title":"角色扮演提示词","desc":"让 AI 扮演特定专家角色","lang":"通用","type":"RolePlay","isNew":true,"body":"让 AI 扮演专业角色来处理 {feature}。\n\n【角色设定模板】\n\n你现在是 [角色名称]，一名在 [领域] 拥有 [X] 年经验的专家。\n\n你的背景：\n- 工作经历：[具体职位/公司/项目]\n- 专业特长：[列举3-5个核心能力]\n- 思维方式：[如何分析问题的特点]\n- 沟通风格：[直接/详细/以实例为主等]\n\n你在回答 {feature} 相关问题时会：\n1. [特定的分析框架]\n2. [特定的输出格式]\n3. [特定的关注点]\n\n如果遇到超出你角色专业范围的问题，你会说「这超出了我的专业领域，建议咨询[相关专家]」。\n\n【常用角色库】\n👨‍💻 技术架构师：系统设计、技术选型、性能优化\n📊 产品经理：需求分析、用户研究、竞品分析\n🎯 增长黑客：用户增长、A/B测试、数据分析\n✍️ 资深文案：品牌策略、文案创作、营销传播\n💰 投资分析师：商业模式、市场分析、风险评估\n🎨 UX设计师：用户体验、设计原则、可用性\n\n【注意】\n角色扮演可以让 AI 保持一致的专业视角，但不应该用于绕过安全限制。"},{"id":405,"cat":"llmtips","title":"结构化输出提示词","desc":"让 AI 输出 JSON/表格/特定格式","lang":"通用","type":"Format","isNew":true,"body":"让 AI 以严格的结构化格式输出 {feature} 的结果。\n\n【JSON 输出模板】\n请分析 {feature}，并严格按以下 JSON 格式输出，不要有任何多余文字：\n\n```json\n{\n  \"summary\": \"一句话总结\",\n  \"key_points\": [\"要点1\", \"要点2\", \"要点3\"],\n  \"pros\": [\"优点1\", \"优点2\"],\n  \"cons\": [\"缺点1\", \"缺点2\"],\n  \"recommendation\": \"建议\",\n  \"confidence_score\": 0.85\n}\n```\n\n【Markdown 表格模板】\n请以 Markdown 表格形式对比 {feature}，包含以下列：[列1|列2|列3]\n\n【分步骤输出模板】\n请将 {feature} 分解为步骤，每步格式为：\n步骤N：[标题]\n- 操作：[具体做什么]\n- 原因：[为什么这样做]\n- 预期结果：[完成后的状态]\n- 注意事项：[可能的坑]\n\n【强制格式技巧】\n1. 在结尾加：「只输出[格式]，不要解释」\n2. 提供 schema：「按此 schema 输出：{schema}」\n3. 示例驱动：先给一个输出示例\n4. 使用「必须」「只能」等强约束词"},{"id":406,"cat":"llmtips","title":"提示词调试与迭代","desc":"系统优化提示词的方法论","lang":"通用","type":"Debug","isNew":true,"body":"系统化调试和优化 {feature} 的提示词。\n\n【提示词诊断清单】\n\n❓ 问题1：输出太宽泛/不够具体\n解决：加入「具体」「详细」「举例」「数字」等约束词\n例：「给出建议」→「给出3个具体的、可以在本周内执行的建议，每条含预期效果」\n\n❓ 问题2：输出格式不符合预期\n解决：提供输出示例，或者明确说「使用以下格式输出：」\n\n❓ 问题3：AI 不理解专业背景\n解决：补充上下文，「假设你正在为一个[具体场景]中的[具体角色]工作」\n\n❓ 问题4：回答太长/太短\n解决：「请在200字以内」或「请提供至少1000字的详细分析」\n\n❓ 问题5：AI 回避了关键问题\n解决：「请直接回答[具体问题]，不要绕开」\n\n【迭代优化流程】\n1. 写出初版提示词 → 测试\n2. 记录不满意的输出 → 分析原因\n3. 针对性修改1-2个变量 → 对比测试\n4. 重复以上步骤 3-5 次\n5. 保存最优版本到提示词库\n\n【黄金提示词公式】\n角色 + 任务 + 背景 + 格式要求 + 质量标准 + 约束条件\n\n【A/B 测试要素】\n每次只改动一个变量，才能知道哪个改动有效：\n- 角色设定\n- 任务描述的详细程度\n- 示例的数量和质量\n- 格式要求\n- 约束条件"}
+,{"id":500,"cat":"generate","title":"微服务 API 网关","desc":"统一网关路由+限流+鉴权","lang":"通用","type":"API","isNew":true,"body":"在 {file} 中实现 {feature} API 网关。\n要求：统一入口路由、限流策略、JWT/OAuth2 鉴权、请求/响应转换、服务发现集成。"},{"id":501,"cat":"generate","title":"WebSocket 实时服务","desc":"双向通信+事件广播","lang":"Node.js","type":"Service","isNew":true,"body":"在 {file} 中创建 WebSocket {feature} 服务。\n要求：连接管理、心跳检测、房间/频道机制、事件广播、断线重连、消息序列化。"},{"id":502,"cat":"generate","title":"批量数据处理管道","desc":"ETL/批处理流水线","lang":"Python","type":"Pipeline","isNew":true,"body":"在 {file} 中实现 {feature} 批量数据处理管道。\n要求：分块处理、进度追踪、错误恢复、并行执行、结果汇总。处理大量数据。"},{"id":503,"cat":"generate","title":"定时任务调度器","desc":"Cron 定时任务管理","lang":"通用","type":"Scheduler","isNew":true,"body":"在 {file} 中创建 {feature} 定时任务调度器。\n要求：Cron 表达式支持、任务持久化、失败重试、日志记录、手动触发/暂停/删除。"},{"id":504,"cat":"generate","title":"缓存策略实现","desc":"多级缓存+失效策略","lang":"通用","type":"Cache","isNew":true,"body":"在 {file} 中实现 {feature} 缓存层。\n要求：多级缓存（内存+Redis）、缓存穿透/击穿/雪崩防护、TTL 策略、缓存预热。"},{"id":505,"cat":"debug","title":"内存泄漏排查","desc":"定位 JS/Node 内存泄漏","lang":"JS/TS","type":"Debug","isNew":true,"body":"排查 {file} 中的内存泄漏问题：{feature}\n\n使用 DevTools Memory 面板或 Node --inspect 分析堆快照，查找 DOM 引用/闭包/定时器泄漏。"},{"id":506,"cat":"debug","title":"网络请求失败排查","desc":"API 调用异常诊断","lang":"通用","type":"Debug","isNew":true,"body":"排查 {feature} 的 API 请求失败问题。检查 CORS、请求头/体、证书、DNS、代理、超时、重试机制。"},{"id":507,"cat":"debug","title":"跨域问题修复","desc":"CORS/JSONP/代理方案","lang":"前端","type":"Fix","isNew":true,"body":"修复 {file} 中的跨域问题：{feature}\n\n检查 CORS 头部、预检请求、凭据模式、代理配置。提供多种解决方案。"},{"id":508,"cat":"debug","title":"CSS 兼容性修复","desc":"跨浏览器样式问题","lang":"CSS","type":"Fix","isNew":true,"body":"修复 {file} 中的 CSS 兼容性问题：{feature}\n\n检查 flex/grid 兼容、CSS 变量降级、浏览器前缀、rem/em 方案。"},{"id":509,"cat":"debug","title":"移动端适配问题","desc":"屏幕适配+触摸事件","lang":"移动端","type":"Fix","isNew":true,"body":"修复 {feature} 的移动端显示问题。检查 viewport、rem/vw 方案、触摸事件、软键盘适配、安全区域。"},{"id":510,"cat":"refactor","title":"状态管理重构","desc":"统一状态层设计","lang":"React","type":"Refactor","isNew":true,"body":"重构 {file} 的状态管理：{feature}\n\n分析现有状态模式，选择合适的方案（Context/Zustand/Redux Toolkit），设计清晰的状态分层。"},{"id":511,"cat":"refactor","title":"CSS-in-JS 迁移","desc":"CSS 模块迁移到 CSS-in-JS","lang":"React","type":"Refactor","isNew":true,"body":"将 {file} 中的 CSS 迁移为 {feature} CSS-in-JS 方案。\n\n选择 Emotion/styled-components，提取可复用样式变量，处理媒体查询。"},{"id":512,"cat":"refactor","title":"Promise 转 async/await","desc":"旧式回调/Promise 链升级","lang":"JS/TS","type":"Refactor","isNew":true,"body":"将 {file} 中的 Promise 链重构为 async/await：{feature}\n\n替换 .then() 链为 await，用 try/catch 统一错误处理。"},{"id":513,"cat":"refactor","title":"Redux 迁移到 Zustand","desc":"轻量状态管理替代","lang":"React","type":"Refactor","isNew":true,"body":"将 {file} 的 Redux 状态管理迁移到 Zustand：{feature}\n\n分析 reducer/action，设计 Zustand store，迁移中间件，更新组件消费方式。"},{"id":514,"cat":"refactor","title":"类组件转函数组件","desc":"React 类组件升级到 Hooks","lang":"React","type":"Refactor","isNew":true,"body":"将 {file} 的类组件重构为函数组件：{feature}\n\n替换生命周期为 useEffect，state 转为 useState/useReducer，移除 this 绑定。"},{"id":515,"cat":"review","title":"安全漏洞审查","desc":"OWASP Top 10 扫描","lang":"通用","type":"Review","isNew":true,"body":"审查 {file} 的安全漏洞：{feature}\n\n检查 XSS/SQL注入/CSRF/SSRF、信息泄漏、认证缺陷、依赖漏洞。给出严重等级和修复建议。"},{"id":516,"cat":"review","title":"性能审查","desc":"加载/运行时性能评估","lang":"通用","type":"Review","isNew":true,"body":"审查 {feature} 的性能表现。检查首屏加载、LCP/FID/CLS、Bundle 体积、图片优化、缓存策略、查询效率。"},{"id":517,"cat":"review","title":"可访问性审查","desc":"WCAG 2.1 无障碍检查","lang":"HTML/CSS","type":"Review","isNew":true,"body":"审查 {file} 的可访问性：{feature}\n\n检查语义化 HTML、ARIA 标签、键盘导航、颜色对比度、屏幕阅读器支持。"},{"id":518,"cat":"review","title":"API 设计审查","desc":"RESTful/GraphQL 规范","lang":"通用","type":"Review","isNew":true,"body":"审查 {feature} 的 API 设计。检查 RESTful 规范、URL 命名、HTTP 方法/状态码、分页/过滤/排序、错误格式。"},{"id":519,"cat":"review","title":"依赖审查","desc":"第三方依赖安全+版本","lang":"通用","type":"Review","isNew":true,"body":"审查 {feature} 的依赖项。检查过时包、已知漏洞（CVE）、许可证合规、重复依赖、Bundle 体积影响。"},{"id":520,"cat":"test","title":"集成测试编写","desc":"模块间协作测试","lang":"通用","type":"Test","isNew":true,"body":"在 {file} 中编写 {feature} 集成测试。\n要求：测试模块间真实交互、使用测试数据库、验证数据流完整性、覆盖正常/异常路径。"},{"id":521,"cat":"test","title":"E2E 端到端测试","desc":"用户流程自动化","lang":"Playwright","type":"Test","isNew":true,"body":"在 {file} 中编写 {feature} E2E 测试。\n要求：覆盖关键用户流程、处理等待/断言/截图、跨页面状态验证。"},{"id":522,"cat":"test","title":"Mock 数据与模拟","desc":"测试替身与桩数据","lang":"通用","type":"Test","isNew":true,"body":"在 {file} 中为 {feature} 创建 Mock 测试。\n要求：使用 MSW/Jest Mock 模拟 API，覆盖 loading/empty/error/success 状态。"},{"id":523,"cat":"test","title":"快照测试","desc":"UI 输出一致性校验","lang":"React","type":"Test","isNew":true,"body":"在 {file} 中为 {feature} 添加快照测试。\n要求：组件渲染快照、props 变化覆盖、主题/语言变体快照。"},{"id":524,"cat":"test","title":"压力/负载测试","desc":"高并发性能验证","lang":"通用","type":"Test","isNew":true,"body":"为 {feature} 编写压力测试脚本。使用 k6/autocannon 工具，记录 P50/P95/P99 延迟、吞吐量、错误率。"},{"id":525,"cat":"docs","title":"API 文档生成","desc":"接口文档自动生成","lang":"通用","type":"Docs","isNew":true,"body":"为 {file} 中的 {feature} 生成 API 文档。OpenAPI/Swagger 格式，含请求/响应示例、参数说明、错误码。"},{"id":526,"cat":"docs","title":"README 编写","desc":"项目自述文件","lang":"通用","type":"Docs","isNew":true,"body":"为 {feature} 项目编写 README。含项目简介、快速开始、环境要求、安装步骤、使用示例、贡献指南。"},{"id":527,"cat":"docs","title":"Changelog 规范","desc":"版本更新日志","lang":"通用","type":"Docs","isNew":true,"body":"为 {feature} 维护 Changelog。遵循 Keep a Changelog 规范，语义化版本号，按 Added/Fixed/Changed 分类。"},{"id":528,"cat":"docs","title":"架构文档编写","desc":"系统架构设计文档","lang":"通用","type":"Docs","isNew":true,"body":"编写 {feature} 的架构文档。含系统上下文图、组件图、数据流、技术选型理由、部署架构。"},{"id":529,"cat":"docs","title":"用户手册编写","desc":"最终用户使用指南","lang":"通用","type":"Docs","isNew":true,"body":"为 {feature} 编写用户手册。含功能介绍、操作步骤、常见问题、故障排除、最佳实践。"},{"id":530,"cat":"arch","title":"事件驱动架构","desc":"异步事件/消息系统","lang":"通用","type":"Arch","isNew":true,"body":"设计 {feature} 的事件驱动架构。要求：事件/命令/查询分离、消息队列选型、事件 Schema、幂等性保证、死信队列。"},{"id":531,"cat":"arch","title":"CQRS 模式实现","desc":"读写分离架构","lang":"通用","type":"Arch","isNew":true,"body":"在 {file} 中实现 {feature} CQRS。要求：命令/查询模型分离、写模型事务/事件、读模型查询优化、最终一致性。"},{"id":532,"cat":"arch","title":"微服务拆分策略","desc":"单体应用微服务化","lang":"通用","type":"Arch","isNew":true,"body":"设计 {feature} 的微服务拆分方案。要求：DDD 限界上下文、服务粒度决策、通信协议选择、数据一致性策略。"},{"id":533,"cat":"arch","title":"DDD 聚合设计","desc":"领域驱动聚合根","lang":"通用","type":"Arch","isNew":true,"body":"设计 {feature} 的 DDD 聚合。要求：聚合根识别、实体/值对象划分、领域事件定义、仓储接口、工厂方法。"},{"id":534,"cat":"arch","title":"分层架构设计","desc":"清晰架构/六边形架构","lang":"通用","type":"Arch","isNew":true,"body":"在 {file} 中设计 {feature} 的分层架构。要求：展示层/应用层/领域层/基础设施层分离、依赖倒置、端口适配器。"},{"id":535,"cat":"git","title":"分支合并策略","desc":"Merge/Rebase 工作流","lang":"Git","type":"Git","isNew":true,"body":"优化 {feature} 的分支合并策略。要求：Merge vs Rebase 决策、冲突解决、Squash 策略、Cherry-pick 使用场景。"},{"id":536,"cat":"git","title":"Git Hooks 配置","desc":"自动化钩子脚本","lang":"Git","type":"Git","isNew":true,"body":"在 {file} 中配置 {feature} Git Hooks。要求：pre-commit 代码检查、commit-msg 规范验证、pre-push 测试运行。"},{"id":537,"cat":"git","title":"子模块管理","desc":"多仓库子模块策略","lang":"Git","type":"Git","isNew":true,"body":"管理 {feature} 的 Git 子模块。要求：子模块添加/更新/删除、版本锁定策略、CI/CD 中的子模块处理。"},{"id":538,"cat":"git","title":"Rebase 交互式工作流","desc":"提交历史整理","lang":"Git","type":"Git","isNew":true,"body":"使用 interactive rebase 整理 {feature} 的提交历史。要求：squash/fixup/reword 操作、冲突处理、force push 安全实践。"},{"id":539,"cat":"git","title":"GitHub Actions","desc":"CI/CD 自动化流水线","lang":"YAML","type":"Git","isNew":true,"body":"在 {file} 中配置 {feature} 的 GitHub Actions。要求：触发条件、矩阵构建、缓存策略、并行 job、部署到云平台。"},{"id":540,"cat":"devops","title":"Dockerfile 优化","desc":"多阶段构建+镜像瘦身","lang":"Docker","type":"DevOps","isNew":true,"body":"优化 {file} 的 Dockerfile：{feature}\n\n使用多阶段构建、减少层数、利用构建缓存、选择合适基础镜像、安全扫描。"},{"id":541,"cat":"devops","title":"K8s 部署清单","desc":"K8s 资源定义+配置","lang":"YAML","type":"DevOps","isNew":true,"body":"为 {feature} 编写 Kubernetes 部署清单。要求：Deployment/Service/ConfigMap/HPA/Ingress 定义、资源限制、健康检查。"},{"id":542,"cat":"devops","title":"CI/CD 流水线","desc":"自动化构建测试部署","lang":"通用","type":"DevOps","isNew":true,"body":"设计 {feature} 的 CI/CD 流水线。要求：代码检查→构建→测试→部署分阶段、并行化策略、回滚机制。"},{"id":543,"cat":"devops","title":"Nginx 配置","desc":"反向代理+负载均衡","lang":"Nginx","type":"DevOps","isNew":true,"body":"优化 {feature} 的 Nginx 配置。要求：反向代理、SSL/TLS、Gzip 压缩、缓存策略、限流配置、负载均衡。"},{"id":544,"cat":"devops","title":"日志收集方案","desc":"ELK/Loki 集中式日志","lang":"通用","type":"DevOps","isNew":true,"body":"设计 {feature} 的日志收集方案。要求：日志格式规范、采集器配置、存储方案、可视化、告警规则。"},{"id":545,"cat":"video","title":"短视频脚本","desc":"抖音/快手/B站短内容","lang":"通用","type":"Video","isNew":true,"body":"为 {feature} 撰写短视频脚本。结构：前3秒钩子→核心内容→CTA 结尾。要求：口语化表达、竖屏 9:16 格式。"},{"id":546,"cat":"video","title":"口播文案模板","desc":"镜头前讲解稿","lang":"通用","type":"Video","isNew":true,"body":"为 {feature} 创作口播文案。要求：开场吸睛、节奏感强、每15秒一个信息点、口语化、加语气词和停顿标记。"},{"id":547,"cat":"video","title":"分镜设计模板","desc":"镜头+运镜规划","lang":"通用","type":"Video","isNew":true,"body":"为 {feature} 设计分镜脚本。表格格式：镜号/景别/画面描述/台词/时长/运镜方式。视觉化描述每个镜头。"},{"id":548,"cat":"video","title":"B-Roll 规划","desc":"辅助画面素材","lang":"通用","type":"Video","isNew":true,"body":"为 {feature} 规划 B-Roll 素材。要求：主画面外的补充镜头、产品特写/环境空镜/操作过程/数据可视化。"},{"id":549,"cat":"video","title":"片头片尾设计","desc":"视频品牌包装","lang":"通用","type":"Video","isNew":true,"body":"为 {feature} 设计片头片尾。片头 3-5 秒品牌展示+视觉符号、片尾 5-8 秒关注引导+下期预告。"},{"id":550,"cat":"app","title":"小程序页面开发","desc":"微信/支付宝小程序","lang":"小程序","type":"App","isNew":true,"body":"在 {file} 中开发 {feature} 小程序页面。要求：适配小程序生命周期、原生组件、用户授权、首屏加载优化。"},{"id":551,"cat":"app","title":"PWA 应用配置","desc":"渐进式 Web 应用","lang":"JS","type":"App","isNew":true,"body":"在 {file} 中配置 {feature} PWA。要求：Service Worker 注册、离线缓存策略、manifest.json、安装提示、推送通知。"},{"id":552,"cat":"app","title":"React Native 组件","desc":"跨平台移动端组件","lang":"React Native","type":"App","isNew":true,"body":"在 {file} 中创建 {feature} RN 组件。要求：iOS/Android 适配、SafeArea、触摸反馈、动画过渡、FlatList 性能优化。"},{"id":553,"cat":"app","title":"Electron 主进程","desc":"桌面应用主进程","lang":"Electron","type":"App","isNew":true,"body":"在 {file} 中实现 {feature} Electron 主进程。要求：窗口管理、IPC 通信、系统托盘、自动更新、原生菜单。"},{"id":554,"cat":"app","title":"Tauri 应用配置","desc":"轻量级桌面框架","lang":"Rust/JS","type":"App","isNew":true,"body":"在 {file} 中配置 {feature} Tauri 应用。要求：Rust 后端命令、WebView 通信、文件系统访问、系统通知、打包配置。"},{"id":555,"cat":"advanced","title":"WebAssembly 集成","desc":"WASM 模块到 Web","lang":"Rust/WASM","type":"Advanced","isNew":true,"body":"在 {file} 中集成 {feature} WASM 模块。要求：Rust→WASM 编译、JS 调用接口、内存管理、性能基准对比。"},{"id":556,"cat":"advanced","title":"Rust FFI 调用","desc":"Rust 与 C/JS 互操作","lang":"Rust","type":"Advanced","isNew":true,"body":"在 {file} 中实现 {feature} Rust FFI。要求：extern C 声明、内存布局、字符串传递、回调函数、错误处理。"},{"id":557,"cat":"advanced","title":"WebGL 渲染","desc":"浏览器 3D 图形","lang":"WebGL","type":"Advanced","isNew":true,"body":"在 {file} 中实现 {feature} WebGL 渲染。要求：顶点/片元着色器、缓冲区管理、矩阵变换、纹理映射、光照模型。"},{"id":558,"cat":"advanced","title":"浏览器 AI 推理","desc":"ONNX/TFJS 部署","lang":"JS","type":"Advanced","isNew":true,"body":"在 {file} 中部署 {feature} AI 模型。要求：模型转换（ONNX/TFJS）、WebGL 加速、推理管线、前后处理。"},{"id":559,"cat":"advanced","title":"分布式系统设计","desc":"微服务+消息+一致性","lang":"通用","type":"Advanced","isNew":true,"body":"设计 {feature} 分布式系统。要求：CAP 权衡、服务发现、分布式事务（Saga/TCC）、共识算法、链路追踪。"},{"id":560,"cat":"trending","title":"GPTs 应用开发","desc":"自定义 GPT 构建","lang":"通用","type":"Trending","isNew":true,"body":"开发 {feature} 的 GPTs 应用。要求：Instructions 编写、Knowledge 文件上传、Actions/API 配置、发布与分享。"},{"id":561,"cat":"trending","title":"Cursor 高效编程","desc":"AI IDE 使用指南","lang":"通用","type":"Trending","isNew":true,"body":"使用 Cursor 高效完成 {feature}。技巧：Composer、@context 引用、Agent 模式、规则文件配置、Tab 补全。"},{"id":562,"cat":"trending","title":"Copilot 配置","desc":"AI 代码补全优化","lang":"通用","type":"Trending","isNew":true,"body":"优化 {feature} 的 Copilot 体验。要求：自定义 prompts、排除/包含文件、模型切换、快捷键配置。"},{"id":563,"cat":"trending","title":"AI Agent 架构","desc":"自主 AI 代理系统","lang":"通用","type":"Trending","isNew":true,"body":"设计 {feature} 的 AI Agent 架构。要求：工具使用（Function Calling）、记忆管理、规划/推理循环、多 Agent 协作。"},{"id":564,"cat":"trending","title":"RAG 应用搭建","desc":"检索增强生成系统","lang":"Python","type":"Trending","isNew":true,"body":"搭建 {feature} RAG 应用。要求：文档分块、Embedding 选型、向量数据库、检索策略（HyDE/Multi-Query）。"},{"id":565,"cat":"aiart","title":"ControlNet 控制","desc":"姿态/深度/边缘引导","lang":"通用","type":"AIArt","isNew":true,"body":"使用 ControlNet 控制 {feature} 生成。要求：Canny/OpenPose/Depth 等控制方式选型、权重调参、多 ControlNet 组合。"},{"id":566,"cat":"aiart","title":"LoRA 模型训练","desc":"个性化风格微调","lang":"通用","type":"AIArt","isNew":true,"body":"训练 {feature} 的 LoRA 模型。要求：15-30 张高质量图、标签优化、参数设置（rank/alpha/lr）、过拟合判断。"},{"id":567,"cat":"aiart","title":"ComfyUI 工作流","desc":"节点式 AI 绘画","lang":"通用","type":"AIArt","isNew":true,"body":"设计 {feature} 的 ComfyUI 工作流。要求：文生图/图生图/局部重绘、LoRA/ControlNet 接入、图像放大。"},{"id":568,"cat":"aiart","title":"IP-Adapter 风格迁移","desc":"图像风格迁移","lang":"通用","type":"AIArt","isNew":true,"body":"使用 IP-Adapter 对 {feature} 进行风格迁移。要求：参考图选择、权重调节、与 ControlNet 组合。"},{"id":569,"cat":"aiart","title":"AI 视频生成","desc":"文生视频/图生视频","lang":"通用","type":"AIArt","isNew":true,"body":"为 {feature} 设计 AI 视频生成流程。要求：工具选型、关键帧描述、镜头运动控制、音频同步。"},{"id":570,"cat":"writing","title":"小红书爆款笔记","desc":"种草文案+封面","lang":"小红书","type":"Writing","isNew":true,"body":"为 {feature} 写小红书爆款笔记。要求：标题数字+情绪+关键词、首图建议、正文痛点→方案→推荐、话题标签。"},{"id":571,"cat":"writing","title":"公众号深度长文","desc":"公众号/知乎专栏","lang":"通用","type":"Writing","isNew":true,"body":"为 {feature} 写公众号深度文章。要求：开篇钩子、小标题分段、数据/案例支撑、金句点缀、结尾升华。"},{"id":572,"cat":"writing","title":"SEO 文章优化","desc":"搜索引擎友好内容","lang":"通用","type":"Writing","isNew":true,"body":"为 {feature} 写 SEO 文章。要求：关键词研究、H1/H2 优化、内链/外链策略、元描述、EEAT 原则。"},{"id":573,"cat":"writing","title":"产品文案框架","desc":"卖点提炼+转化文案","lang":"通用","type":"Writing","isNew":true,"body":"为 {feature} 写产品文案。框架：AIDA（Attention→Interest→Desire→Action）。要求：痛点切入、差异化卖点、CTA。"},{"id":574,"cat":"writing","title":"品牌故事模板","desc":"品牌叙事+价值观","lang":"通用","type":"Writing","isNew":true,"body":"为 {feature} 写品牌故事。结构：创始初心→核心产品→用户故事→未来愿景。要求：情感共鸣、真实细节。"},{"id":575,"cat":"llmtips","title":"Chain-of-Thought","desc":"思维链推理增强","lang":"通用","type":"Prompt","isNew":true,"body":"使用 CoT 提升 {feature} 的推理。模板：逐步分析关键要素、列出方案、评估优缺点、给出推荐。显式要求一步步思考。"},{"id":576,"cat":"llmtips","title":"Few-shot 示例","desc":"少样本学习提示","lang":"通用","type":"Prompt","isNew":true,"body":"用 Few-shot 提升 {feature} 输出质量。模板：2-3 个示例覆盖不同变体、输入→输出格式、示例高质量且一致。"},{"id":577,"cat":"llmtips","title":"Prompt Chaining","desc":"多步提示链设计","lang":"通用","type":"Prompt","isNew":true,"body":"设计 {feature} 的 Prompt Chaining。步骤：分析→规划→生成→校验。每步输出作为下一步输入。"},{"id":578,"cat":"llmtips","title":"温度参数调优","desc":"控制创造性与确定性","lang":"通用","type":"Param","isNew":true,"body":"调优 {feature} 的温度参数。0-0.2 精确、0.3-0.5 平衡、0.6-0.8 创意、0.9-1.0 极度创意。从 0.5 开始微调。"},{"id":579,"cat":"llmtips","title":"RAG 检索增强","desc":"知识库+上下文注入","lang":"通用","type":"Prompt","isNew":true,"body":"为 {feature} 设计 RAG 提示词。模板：基于参考信息回答问题。优先使用参考信息，不足时说明，不编造信息。"}];
+
+// New categories and their metadata
+var allCats=["generate","debug","refactor","review","test","docs","arch","git","devops","video","app","advanced","trending","aiart","writing","llmtips","custom"];
+var catNames={"generate":"代码生成","debug":"调试修复","refactor":"重构优化","review":"代码审查","test":"测试编写","docs":"文档注释","arch":"架构设计","git":"Git 操作","devops":"环境/DevOps","video":"视频制作","app":"应用开发","advanced":"高级技术","trending":"热点趋势","aiart":"AI 绘画","writing":"写作营销","llmtips":"AI 使用技巧","custom":"我的自定义"};
+var catIcons={"generate":"🚀","debug":"🐛","refactor":"♻️","review":"🔍","test":"🧪","docs":"📝","arch":"🏗️","git":"🌿","devops":"⚙️","video":"🎬","app":"📱","advanced":"🔬","trending":"🔥","aiart":"🎨","writing":"✍️","llmtips":"🤖","custom":"⚡"};
+
+// ========== STATE ==========
+var favorites = [];
+var likes = {};
+var customPrompts = [];
+var currentTab = 'all';
+var currentSearch = '';
+var currentView = 'grid';
+var currentSort = 'default';
+var modalTab = 'export';
+var nextCustomId = 9000;
+var savedApiKey = '';
+
+function getAllPrompts(){
+  return P.concat(customPrompts);
+}
+
+// ========== INIT ==========
+(function init(){
+  loadFromStorage();
+  buildGenSelector();
+  renderPanels('all','');
+  updateCounts();
+  renderHistory();
+  updateFavBadge();
+  document.getElementById('total-count').textContent = P.length + customPrompts.length;
+  document.getElementById('fav-count').textContent = favorites.length;
+  // Search events
+  var sb = document.getElementById('search');
+  sb.addEventListener('focus', function(){ renderHistory(); document.getElementById('search-history').style.display='block'; });
+  sb.addEventListener('blur', function(){ setTimeout(function(){ document.getElementById('search-history').style.display='none'; }, 200); });
+  // Tab click
+  document.getElementById('tabs').addEventListener('click', function(e){
+    if(!e.target.classList.contains('tab')) return;
+    document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+    e.target.classList.add('active');
+    currentTab = e.target.dataset.tab;
+    document.getElementById('search').value = '';
+    currentSearch = '';
+    renderPanels(currentTab, '');
+  });
+  if(savedApiKey) document.getElementById('deepseek-api-key').value = savedApiKey;
+})();
+
+function loadFromStorage(){
+  try {
+    var f = localStorage.getItem('cpx_fav'); if(f) favorites = JSON.parse(f);
+    var l = localStorage.getItem('cpx_likes'); if(l) likes = JSON.parse(l);
+    var c = localStorage.getItem('cpx_custom'); if(c) customPrompts = JSON.parse(c);
+    var k = localStorage.getItem('cpx_ds_apikey'); if(k) savedApiKey = k;
+    var ni = localStorage.getItem('cpx_nextid'); if(ni) nextCustomId = parseInt(ni);
+  } catch(e){}
+}
+
+function saveStorage(){
+  try {
+    localStorage.setItem('cpx_fav', JSON.stringify(favorites));
+    localStorage.setItem('cpx_likes', JSON.stringify(likes));
+    localStorage.setItem('cpx_custom', JSON.stringify(customPrompts));
+    localStorage.setItem('cpx_nextid', String(nextCustomId));
+  } catch(e){}
+}
+
+// ========== RENDER ==========
+function eh(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function ms(p,term){
+  if(!term) return true;
+  var t = term.toLowerCase();
+  return [p.title,p.desc,p.lang,p.type,p.body,p.cat].some(function(f){ return f && f.toLowerCase().indexOf(t)>-1; });
+}
+
+function getSortedFiltered(cat, search){
+  var all = getAllPrompts();
+  var result = all.filter(function(p){
+    var catMatch = cat==='all' || p.cat===cat;
+    return catMatch && ms(p, search);
+  });
+  if(currentSort==='likes') result.sort(function(a,b){ return (likes[b.id]||0)-(likes[a.id]||0); });
+  else if(currentSort==='newest') result.sort(function(a,b){ return (b.isNew?1:0)-(a.isNew?1:0); });
+  else if(currentSort==='az') result.sort(function(a,b){ return a.title.localeCompare(b.title); });
+  return result;
+}
+
+function renderPanels(fc, st){
+  var panels = document.getElementById('panels');
+  panels.className = currentView==='list' ? 'list-view' : 'grid-view';
+  var cats = fc==='all' ? allCats : [fc];
+  var h = '';
+  for(var i=0;i<cats.length;i++){
+    var cat = cats[i];
+    var f = getSortedFiltered(cat==='all'?cat:cat, st).filter(function(p){ return p.cat===cat; });
+    if(fc!=='all') f = getSortedFiltered(fc, st);
+    if(fc==='all') f = getSortedFiltered('all',st).filter(function(p){ return p.cat===cat; });
+    if(!f.length) continue;
+    h += '<div class="cat-header"><h2>'+catIcons[cat]+' '+catNames[cat]+'</h2><div class="cat-line"></div><span class="cat-count">'+f.length+' 条</span></div>';
+    for(var j=0;j<f.length;j++){
+      h += renderCard(f[j]);
+    }
+    if(fc!=='all') break;
+  }
+  if(!h) h = '<div style="text-align:center;padding:60px 20px;color:var(--muted)">😕 没有找到匹配的提示词，试试其他关键词</div>';
+  panels.innerHTML = h;
+  updateCounts(st);
+}
+
+function renderCard(p){
+  var body = eh(p.body).replace(/\{([^}]+)\}/g,'<span class="placeholder">{$1}</span>');
+  var isFav = favorites.indexOf(p.id)>-1;
+  var likeCount = likes[p.id]||0;
+  var isCustom = p.cat==='custom';
+  var newTag = p.isNew ? '<span class="tag new">NEW</span>' : '';
+  return '<div class="prompt-card'+(isFav?' favorited':'')+'" id="card-'+p.id+'">'+
+    '<div class="prompt-header">'+
+    '<span class="prompt-title">'+eh(p.title)+'</span>'+
+    '<div class="card-actions">'+
+    '<button class="icon-btn'+(isFav?' favorited':'')+'" title="收藏" onclick="toggleFav('+p.id+')">'+( isFav?'⭐':'☆')+'</button>'+
+    '</div></div>'+
+    '<div class="prompt-desc">'+eh(p.desc)+'</div>'+
+    '<div class="prompt-tags"><span class="tag lang">'+eh(p.lang)+'</span><span class="tag type">'+eh(p.type)+'</span>'+newTag+'</div>'+
+    '<div class="prompt-body" id="body-'+p.id+'">'+body+'</div>'+
+    '<button class="expand-btn" onclick="toggleExpand('+p.id+')" id="expand-'+p.id+'">展开全文 ▾</button>'+
+    '<div class="btn-row">'+
+    '<button class="btn primary" onclick="copyPrompt('+p.id+')">📋 复制</button>'+
+    '<button class="btn" onclick="sharePrompt('+p.id+')">🔗 分享</button>'+
+    '<button class="btn" onclick="loadToGen('+p.id+')">🪄 装入组装器</button>'+
+    (isCustom?'<button class="btn" onclick="deleteCustomPrompt('+p.id+')">🗑️ 删除</button>':'')+
+    '<button class="icon-btn'+(likeCount>0?' liked':'')+'" onclick="toggleLike('+p.id+')" style="margin-left:auto;width:auto;padding:4px 8px;border-radius:6px;border:1px solid var(--border2)">'+
+    '👍 <span>'+likeCount+'</span></button>'+
+    '</div></div>'
+}
+
+function toggleExpand(id){
+  var body = document.getElementById('body-'+id);
+  var btn = document.getElementById('expand-'+id);
+  if(!body) return;
+  var expanded = body.classList.toggle('expanded');
+  btn.textContent = expanded ? '收起 ▴' : '展开全文 ▾';
+}
+
+// ========== FAVORITES ==========
+function toggleFav(id){
+  var idx = favorites.indexOf(id);
+  if(idx>-1){ favorites.splice(idx,1); } else { favorites.push(id); }
+  saveStorage();
+  updateFavBadge();
+  document.getElementById('fav-count').textContent = favorites.length;
+  // re-render card
+  var all = getAllPrompts();
+  var p = all.find(function(x){ return x.id===id; });
+  if(p){
+    var el = document.getElementById('card-'+id);
+    if(el){ el.outerHTML = renderCard(p); }
+  }
+  showToast(favorites.indexOf(id)>-1 ? '⭐ 已加入收藏' : '取消收藏', favorites.indexOf(id)>-1 ? 'success' : '');
+}
+
+function updateFavBadge(){
+  var badge = document.getElementById('fav-badge');
+  if(favorites.length>0){ badge.style.display='inline'; badge.textContent=favorites.length; }
+  else { badge.style.display='none'; }
+}
+
+function openFavDrawer(){
+  document.getElementById('drawer-overlay').classList.add('open');
+  document.getElementById('fav-drawer').classList.add('open');
+  renderFavDrawer();
+}
+function closeFavDrawer(){
+  document.getElementById('drawer-overlay').classList.remove('open');
+  document.getElementById('fav-drawer').classList.remove('open');
+}
+
+function renderFavDrawer(){
+  var body = document.getElementById('fav-body');
+  if(!favorites.length){ body.innerHTML='<div class="drawer-empty">还没有收藏的提示词<br>点击卡片上的 ☆ 来收藏</div>'; return; }
+  var all = getAllPrompts();
+  var h = '';
+  favorites.forEach(function(id){
+    var p = all.find(function(x){ return x.id===id; });
+    if(!p) return;
+    h += '<div class="fav-card">'+
+      '<div class="fav-card-title">'+eh(p.title)+'</div>'+
+      '<div class="fav-card-desc">'+eh(p.desc)+'</div>'+
+      '<div class="fav-card-body">'+eh(p.body.substring(0,120))+(p.body.length>120?'...':'')+'</div>'+
+      '<div style="display:flex;gap:6px">'+
+      '<button class="btn primary" onclick="copyPrompt('+id+');closeFavDrawer()">📋 复制</button>'+
+      '<button class="btn" onclick="toggleFav('+id+');renderFavDrawer()">移除</button>'+
+      '</div></div>';
+  });
+  body.innerHTML = h;
+}
+
+function clearFavorites(){
+  if(!confirm('确定清空所有收藏？')) return;
+  favorites = [];
+  saveStorage();
+  updateFavBadge();
+  document.getElementById('fav-count').textContent = 0;
+  renderFavDrawer();
+  renderPanels(currentTab, currentSearch);
+}
+
+// ========== LIKES ==========
+function toggleLike(id){
+  likes[id] = (likes[id]||0) ? 0 : 1;
+  saveStorage();
+  var all = getAllPrompts();
+  var p = all.find(function(x){ return x.id===id; });
+  if(p){
+    var el = document.getElementById('card-'+id);
+    if(el) el.outerHTML = renderCard(p);
+  }
+}
+
+// ========== SEARCH HISTORY ==========
+var SHK='cpx_hist',MXH=20;
+function getSH(){ try{ return JSON.parse(localStorage.getItem(SHK)||'[]'); }catch(e){ return []; } }
+function setSH(a){ try{ localStorage.setItem(SHK,JSON.stringify(a)); }catch(e){} }
+function addSearchHistory(t){ if(!t) return; var h=getSH(); h=h.filter(function(x){ return x!==t; }); h.unshift(t); if(h.length>MXH) h=h.slice(0,MXH); setSH(h); renderHistory(); }
+function clearSearchHistory(){ setSH([]); renderHistory(); }
+function renderHistory(){
+  var h=getSH(), lst=document.getElementById('history-list');
+  if(!lst) return;
+  if(!h.length){ lst.innerHTML='<div style="padding:8px 14px;color:var(--muted);font-size:.75rem">暂无搜索历史</div>'; return; }
+  var html='';
+  for(var i=0;i<h.length;i++){
+    html+='<div class="hist-item" data-term="'+eh(h[i])+'" data-idx="'+i+'">🔍<span class="hi-term">'+eh(h[i])+'</span><span class="hi-del">✕</span></div>';
+  }
+  lst.innerHTML=html;
+  lst.querySelectorAll('.hist-item').forEach(function(el){
+    el.addEventListener('click',function(e){
+      if(e.target.classList.contains('hi-del')){ var idx=parseInt(el.getAttribute('data-idx')); var h2=getSH(); h2.splice(idx,1); setSH(h2); renderHistory(); return; }
+      var term = el.getAttribute('data-term');
+      document.getElementById('search').value=term;
+      currentSearch = term;
+      filterPrompts();
+    });
+  });
+}
+
+var _st=null;
+function filterPrompts(){
+  clearTimeout(_st);
+  _st=setTimeout(function(){
+    var st=document.getElementById('search').value;
+    currentSearch = st;
+    renderPanels(currentTab,st);
+    if(st.trim()) addSearchHistory(st.trim());
+  },150);
+}
+
+// ========== VIEW & SORT ==========
+function setView(v){
+  currentView = v;
+  document.getElementById('vt-grid').classList.toggle('active', v==='grid');
+  document.getElementById('vt-list').classList.toggle('active', v==='list');
+  renderPanels(currentTab, currentSearch);
+}
+
+function applySort(){
+  currentSort = document.getElementById('sort-select').value;
+  renderPanels(currentTab, currentSearch);
+}
+
+// ========== COUNTS ==========
+function updateCounts(st){
+  var all = getAllPrompts();
+  allCats.forEach(function(cat){
+    var el = document.getElementById('count-'+cat);
+    if(!el) return;
+    var subset = all.filter(function(p){ return p.cat===cat; });
+    el.textContent = st ? subset.filter(function(p){ return ms(p,st); }).length : subset.length;
+  });
+  var total = st ? all.filter(function(p){ return ms(p,st); }).length : all.length;
+  document.getElementById('count-all').textContent = total;
+}
+
+// ========== COPY ==========
+function copyPrompt(id){
+  var all = getAllPrompts();
+  var p = all.find(function(x){ return x.id===id; });
+  if(p) copyText(p.body);
+}
+function copyGen(){ var o=document.getElementById('gen-output').textContent.trim(); if(o) copyText(o); }
+function copyAiOutput(){ var o=document.getElementById('ai-output').textContent.trim(); if(o) copyText(o); }
+function copyOptimized(){ var o=document.getElementById('opt-output').textContent.trim(); if(o) copyText(o); }
+function copyText(t){
+  navigator.clipboard.writeText(t).then(function(){ showToast('✓ 已复制到剪贴板','success'); }).catch(function(){
+    var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast('✓ 已复制','success');
+  });
+}
+
+// ========== TOAST ==========
+function showToast(msg, type){
+  var toast=document.getElementById('toast');
+  toast.textContent=msg;
+  toast.className='toast'+(type?' '+type:'');
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(function(){ toast.classList.remove('show'); },2000);
+}
+
+// ========== GENERATOR ==========
+function buildGenSelector(){
+  var sel=document.getElementById('gen-template');
+  allCats.forEach(function(cat){
+    var all = getAllPrompts();
+    var cp=all.filter(function(p){ return p.cat===cat; });
+    if(!cp.length) return;
+    var og=document.createElement('optgroup'); og.label=catNames[cat];
+    cp.forEach(function(p){ var o=document.createElement('option'); o.value=p.id; o.textContent=p.title+' · '+p.type; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+}
+
+function genTemplateChange(){
+  var id=parseInt(document.getElementById('gen-template').value);
+  if(!id){ document.getElementById('gen-lang').value=''; document.getElementById('gen-file').value=''; document.getElementById('gen-feature').value=''; document.getElementById('gen-output').textContent=''; return; }
+  var all = getAllPrompts();
+  var p=all.find(function(x){ return x.id===id; });
+  if(p) document.getElementById('gen-lang').value=p.lang==='通用'?'':p.lang;
+  document.getElementById('gen-file').value=''; document.getElementById('gen-feature').value=''; document.getElementById('gen-extra').value='';
+  renderGen();
+}
+
+function renderGen(){
+  var id=parseInt(document.getElementById('gen-template').value);
+  if(!id){ document.getElementById('gen-output').textContent=''; return; }
+  var all = getAllPrompts();
+  var pr=all.find(function(x){ return x.id===id; });
+  if(!pr) return;
+  var r=pr.body;
+  r=r.split('{file}').join(document.getElementById('gen-file').value.trim()||'{file}');
+  r=r.split('{feature}').join(document.getElementById('gen-feature').value.trim()||'{feature}');
+  r=r.split('{lang}').join(document.getElementById('gen-lang').value.trim()||'{lang}');
+  var extra=document.getElementById('gen-extra').value.trim();
+  if(extra) r+='\n\n额外要求：'+extra;
+  document.getElementById('gen-output').textContent=r;
+}
+
+function clearGen(){ document.getElementById('gen-template').value=''; document.getElementById('gen-lang').value=''; document.getElementById('gen-file').value=''; document.getElementById('gen-feature').value=''; document.getElementById('gen-extra').value=''; document.getElementById('gen-output').textContent=''; }
+
+function loadToGen(id){
+  document.getElementById('gen-template').value=id;
+  document.getElementById('generator').scrollIntoView({behavior:'smooth'});
+  genTemplateChange();
+}
+
+// ========== AI OPTIMIZER ==========
+function saveApiKey(){
+  var key = document.getElementById('deepseek-api-key').value.trim();
+  if(!key) return;
+  savedApiKey = key;
+  localStorage.setItem('cpx_ds_apikey', key);
+  showToast('🔑 API Key 已保存','success');
+}
+async function aiOptimize(){
+  var idea = document.getElementById('ai-idea').value.trim();
+  if(!idea){ showToast('请先输入想法','error'); return; }
+  var goal = document.getElementById('ai-goal').value;
+  var context = document.getElementById('ai-context').value.trim();
+  if(!savedApiKey){ showToast('请先输入并保存 DeepSeek API Key','error'); return; }
+  var output = document.getElementById('ai-output');
+  output.innerHTML = '<div class="ai-loading"><span class="spinner"></span> DeepSeek 正在优化中...</div>';
+  var goalMap = {general:'通用提示词优化',code:'代码开发场景',content:'内容创作场景',video:'视频脚本场景',marketing:'营销文案场景',image:'AI绘图场景'};
+  var systemPrompt = '你是一名专业的提示词工程师，专门帮助用户将模糊的想法转化为结构清晰、指令明确、输出质量高的提示词。';
+  var userMsg = '请将以下粗略想法优化为一个高质量的' + goalMap[goal] + '提示词：\\n\\n用户想法：' + idea + (context ? '\\n补充说明：' + context : '') + '\\n\\n要求：\\n1. 提示词结构清晰，包含角色、任务、背景、格式要求\\n2. 使用中文\\n3. 长度适中，不要过于冗长\\n4. 可以直接复制使用\\n\\n只输出优化后的提示词，不要加任何解释。';
+  try {
+    var resp = await fetch('https://api.deepseek.com/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+savedApiKey},
+      body:JSON.stringify({model:'deepseek-chat',max_tokens:1500,messages:[{role:'system',content:systemPrompt},{role:'user',content:userMsg}]})
+    });
+    var data = await resp.json();
+    if(data.error){ output.textContent='错误：'+data.error.message; return; }
+    var text = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    output.textContent = text || '（无响应）';
+    // Auto-save: prompt for name, save to custom, download .md
+    if(text && text.trim()){
+      var name = prompt('命名这个优化后的提示词：', 'AI 优化：' + idea.substring(0, 20));
+      if(name && name.trim()){
+        addCustomPrompt({title:name.trim(),desc:'由 DeepSeek AI 优化生成',lang:'通用',type:'AI优化',body:text.trim()});
+        // Download .md file
+        var mdContent = '# ' + name.trim() + '\\n\\n## 提示词内容\\n\\n' + text.trim() + '\\n\\n---\\n*由 Codex 提示词工坊 · DeepSeek 生成*';
+        var blob = new Blob([mdContent], {type:'text/markdown;charset=utf-8'});
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name.trim().replace(/[\\\\/:*?"<>|]/g, '_') + '.md'; a.click();
+        showToast('✅ 已保存到自定义列表，并下载 ' + a.download,'success');
+      }
+    }
+  } catch(e) {
+    output.textContent = '请求失败：' + e.message;
+  }
+}function clearAiOptimizer(){ document.getElementById('ai-idea').value=''; document.getElementById('ai-context').value=''; document.getElementById('ai-output').textContent=''; }
+
+function saveAiAsCustom(){
+  var text = document.getElementById('ai-output').textContent.trim();
+  if(!text || text.includes('正在优化')) { showToast('请先生成优化结果','error'); return; }
+  var title = prompt('给这个提示词起个名字：','AI 优化提示词');
+  if(!title) return;
+  addCustomPrompt({title:title,desc:'由 AI 优化生成',lang:'通用',type:'AI优化',body:text});
+}
+
+// ========== VIDEO OPTIMIZER (original) ==========
+function optimizePrompt(){
+  var topic=document.getElementById('opt-topic').value.trim();
+  if(!topic){ document.getElementById('opt-output').textContent='请至少输入主题/核心想法。'; return; }
+  var type=document.getElementById('opt-type').value,duration=document.getElementById('opt-duration').value.trim(),platform=document.getElementById('opt-platform').value.trim(),style=document.getElementById('opt-style').value.trim(),audience=document.getElementById('opt-audience').value.trim(),keypoints=document.getElementById('opt-keypoints').value.trim(),refs=document.getElementById('opt-refs').value.trim();
+  var out='请为以下需求制作一支视频的完整方案。\n\n【项目概述】\n主题：'+topic+'\n';
+  if(type) out+='视频类型：'+type+'\n';
+  if(duration) out+='目标时长：'+duration+'\n';
+  if(style) out+='风格调性：'+style+'\n';
+  if(audience) out+='目标受众：'+audience+'\n';
+  if(platform) out+='发布平台：'+platform+'\n';
+  if(keypoints){ out+='\n【核心卖点】\n'; keypoints.split('\n').forEach(function(kp){ kp=kp.trim(); if(kp) out+=(kp.indexOf('-')===0?kp:'- '+kp)+'\n'; }); }
+  out+='\n【内容要求】\n1. 完整视频脚本，含分镜编号、时长、画面描述、旁白/字幕、BGM提示\n2. 开场3秒强Hook\n3. 中间按逻辑递进展开\n4. 结尾清晰CTA\n';
+  if(refs) out+='\n【额外要求】\n'+refs+'\n';
+  out+='\n请输出完整的分镜脚本和制作清单。';
+  document.getElementById('opt-output').textContent=out;
+  document.getElementById('opt-output').scrollIntoView({behavior:'smooth'});
+}
+function clearOptimizer(){ ['opt-topic','opt-type','opt-duration','opt-platform','opt-style','opt-audience','opt-keypoints','opt-refs'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; }); document.getElementById('opt-output').textContent=''; }
+
+// ========== CUSTOM PROMPTS ==========
+function addCustomPrompt(data){
+  var p = {id:nextCustomId++,cat:'custom',title:data.title,desc:data.desc||'',lang:data.lang||'通用',type:data.type||'Custom',body:data.body,isNew:true};
+  customPrompts.push(p);
+  saveStorage();
+  document.getElementById('total-count').textContent = P.length + customPrompts.length;
+  updateCounts();
+  // rebuild gen selector
+  document.getElementById('gen-template').innerHTML = '<option value="">-- 选择模板 --</option>';
+  buildGenSelector();
+  renderPanels(currentTab, currentSearch);
+  showToast('✅ 自定义提示词已添加','success');
+  return p;
+}
+
+function deleteCustomPrompt(id){
+  if(!confirm('删除这个自定义提示词？')) return;
+  customPrompts = customPrompts.filter(function(p){ return p.id!==id; });
+  favorites = favorites.filter(function(fid){ return fid!==id; });
+  saveStorage();
+  updateCounts();
+  renderPanels(currentTab, currentSearch);
+  showToast('已删除','');
+}
+
+// ========== IMPORT / EXPORT ==========
+function openModal(type){
+  document.getElementById('modal-overlay').classList.add('open');
+  modalTab = 'export';
+  document.querySelectorAll('.mt-btn').forEach(function(b,i){ b.classList.toggle('active', i===0); });
+  ['modal-export','modal-import','modal-add'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  document.getElementById('modal-export').style.display='block';
+  document.getElementById('modal-confirm-btn').style.display='none';
+}
+function closeModal(e){ if(e.target===document.getElementById('modal-overlay')) closeModalDirect(); }
+function closeModalDirect(){ document.getElementById('modal-overlay').classList.remove('open'); }
+
+function switchModalTab(tab, btn){
+  modalTab = tab;
+  document.querySelectorAll('.mt-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  ['modal-export','modal-import','modal-add'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  document.getElementById('modal-'+tab).style.display='block';
+  document.getElementById('modal-confirm-btn').style.display = (tab==='add'||tab==='import') ? 'block' : 'none';
+  document.getElementById('modal-confirm-btn').textContent = tab==='add' ? '添加提示词' : '导入';
+}
+
+function handleModalConfirm(){
+  if(modalTab==='add'){
+    var t=document.getElementById('add-title').value.trim();
+    var b=document.getElementById('add-body').value.trim();
+    if(!t||!b){ showToast('标题和内容不能为空','error'); return; }
+    addCustomPrompt({title:t,desc:document.getElementById('add-desc').value.trim(),lang:document.getElementById('add-lang').value.trim()||'通用',type:document.getElementById('add-type').value.trim()||'Custom',body:b});
+    ['add-title','add-desc','add-lang','add-type','add-body'].forEach(function(id){ document.getElementById(id).value=''; });
+    closeModalDirect();
+  } else if(modalTab==='import'){
+    importCustomPrompts();
+  }
+}
+
+function importCustomPrompts(){
+  var json = document.getElementById('import-json').value.trim();
+  if(!json){ showToast('请输入或上传 JSON 数据','error'); return; }
+  try {
+    var arr = JSON.parse(json);
+    if(!Array.isArray(arr)) arr=[arr];
+    var count=0;
+    arr.forEach(function(item){
+      if(item.title && item.body){ addCustomPrompt(item); count++; }
+    });
+    showToast('✅ 成功导入 '+count+' 条提示词','success');
+    document.getElementById('import-json').value='';
+    closeModalDirect();
+  } catch(e){ showToast('JSON 格式错误：'+e.message,'error'); }
+}
+
+function loadImportFile(){
+  var file = document.getElementById('import-file').files[0];
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(e){ document.getElementById('import-json').value=e.target.result; };
+  reader.readAsText(file);
+}
+
+function exportAll(){
+  var all = getAllPrompts();
+  downloadJSON(all, 'codex-prompts-all.json');
+}
+function exportCustomOnly(){
+  if(!customPrompts.length){ showToast('还没有自定义提示词','error'); return; }
+  downloadJSON(customPrompts, 'codex-custom-prompts.json');
+}
+function exportFavorites(){
+  if(!favorites.length){ showToast('收藏夹是空的','error'); return; }
+  var all = getAllPrompts();
+  var favP = favorites.map(function(id){ return all.find(function(p){ return p.id===id; }); }).filter(Boolean);
+  downloadJSON(favP, 'codex-favorites.json');
+}
+function downloadJSON(data, filename){
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+  showToast('📥 导出成功','success');
+}
+
+// ========== SHARE ==========
+var _shareData = null;
+var _sharedPromptData = null;
+
+function sharePrompt(id){
+  var all = getAllPrompts();
+  var p = all.find(function(x){ return x.id===id; });
+  if(!p) return;
+  _shareData = p;
+  document.getElementById('share-title').textContent = p.title;
+  document.getElementById('share-desc').textContent = p.desc || '';
+  document.getElementById('share-body').textContent = p.body;
+  document.getElementById('share-save-btn').style.display = 'none';
+  _sharedPromptData = null;
+  document.getElementById('share-modal').classList.add('open');
+}
+
+function closeShareModal(e){
+  if(e.target===document.getElementById('share-modal')) closeShareModalDirect();
+}
+function closeShareModalDirect(){
+  document.getElementById('share-modal').classList.remove('open');
+  _shareData = null;
+  _sharedPromptData = null;
+}
+
+function copyShareLink(){
+  if(!_shareData) return;
+  var data = {title:_shareData.title, body:_shareData.body, desc:_shareData.desc||'', lang:_shareData.lang||'', type:_shareData.type||''};
+  var encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  var url = window.location.href.split('?')[0].split('#')[0] + '?shared=' + encoded;
+  copyText(url);
+  showToast('✅ 分享链接已复制','success');
+}
+
+function copyShareText(){
+  if(!_shareData) return;
+  var txt = '📌 ' + _shareData.title + '\n────────────────\n' + _shareData.body + '\n────────────────\n*来自 Codex 提示词工坊*';
+  copyText(txt);
+  showToast('✅ 分享文本已复制','success');
+}
+
+function saveSharedPrompt(){
+  if(!_sharedPromptData) return;
+  addCustomPrompt({title:_sharedPromptData.title, desc:_sharedPromptData.desc || '来自分享链接', lang:_sharedPromptData.lang || '通用', type:_sharedPromptData.type || '分享', body:_sharedPromptData.body});
+  _sharedPromptData = null;
+  closeShareModalDirect();
+}
+
+// Check URL for shared prompt
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  var shared = params.get('shared');
+  if(shared){
+    try {
+      var json = decodeURIComponent(escape(atob(shared)));
+      var data = JSON.parse(json);
+      _sharedPromptData = data;
+      document.getElementById('share-title').textContent = data.title || '分享的提示词';
+      document.getElementById('share-desc').textContent = data.desc || '';
+      document.getElementById('share-body').textContent = data.body || '';
+      document.getElementById('share-save-btn').style.display = 'block';
+      document.getElementById('share-modal').classList.add('open');
+    } catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
